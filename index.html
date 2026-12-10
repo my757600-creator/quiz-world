@@ -141,6 +141,19 @@ textarea.inp{min-height:150px;font-size:14px}
   </div>
 </section>
 
+<!-- 선생님 확인 -->
+<section class="screen" id="sLock">
+  <div class="center">
+    <div class="logo" style="font-size:40px">🔒 선생님 확인</div>
+    <div class="tag">선생님 비밀번호를 입력하세요</div>
+    <div class="card" style="width:100%;max-width:340px">
+      <input class="inp" id="tpw" type="password" inputmode="numeric" maxlength="12" placeholder="비밀번호" autocomplete="off">
+      <button class="btn big" style="width:100%" onclick="H.unlock()">확인</button>
+    </div>
+    <button class="btn gray" onclick="show('sHome')">처음으로</button>
+  </div>
+</section>
+
 <!-- 키트 목록 -->
 <section class="screen" id="sKits">
   <div class="topbar"><h2>내 퀴즈 키트</h2><div class="row"><button class="btn blue" onclick="H.newKit()">+ 새 키트</button><button class="btn gray" onclick="show('sHome')">처음으로</button></div></div>
@@ -271,6 +284,10 @@ textarea.inp{min-height:150px;font-size:14px}
    ===================================================================== */
 const FIREBASE_CONFIG = { apiKey: "", authDomain: "", databaseURL: "", projectId: "", appId: "" };
 const ASSET_PATH = "assets/";
+/* 3) 선생님 비밀번호 — 바꾸려면 아래 해시 값을 새 비밀번호의 값으로 바꾸세요.
+      (브라우저 콘솔에서 pwHash("새비밀번호") 를 실행하면 값이 나옵니다) */
+const TEACHER_PW_HASH = "408ee44a";
+function pwHash(t) { let h = 0x811c9dc5; for (const ch of "quizworld:" + t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
 
 /* ===================== DB ===================== */
 const DB = (() => {
@@ -748,9 +765,14 @@ const H = {
   loadKits() { try { this.kits = JSON.parse(localStorage.getItem("coinquiz_kits")) || []; } catch { this.kits = []; } if (!this.kits.find(k => k.id === "sample")) this.kits.unshift(SAMPLE); },
   saveKits() { localStorage.setItem("coinquiz_kits", JSON.stringify(this.kits.filter(k => k.id !== "sample"))); },
   openKits() {
+    if (sessionStorage.getItem("qw_teacher") !== "1") { $("tpw").value = ""; show("sLock"); setTimeout(() => $("tpw").focus(), 50); return; }
     this.loadKits();
     $("kitList").innerHTML = this.kits.map(k => `<div class="kit"><div><b style="font-size:18px">${esc(k.title)}</b><div class="small">문제 ${k.questions.length}개</div></div><div class="row"><button class="btn green" onclick="H.setup('${k.id}')">▶ 게임 열기</button><button class="btn gray" onclick="H.edit('${k.id}')">편집</button>${k.id !== "sample" ? `<button class="btn red" onclick="H.delKit('${k.id}')">삭제</button>` : ""}</div></div>`).join("");
     show("sKits");
+  },
+  unlock() {
+    if (pwHash($("tpw").value.trim()) === TEACHER_PW_HASH) { sessionStorage.setItem("qw_teacher", "1"); this.openKits(); }
+    else { toast("🔒 비밀번호가 달라요"); $("tpw").value = ""; $("tpw").focus(); }
   },
   newKit() { this.cur = { id: uid(), title: "", questions: [] }; this.fillEdit(); },
   edit(id) { const k = this.kits.find(k => k.id === id); this.cur = JSON.parse(JSON.stringify(k)); if (id === "sample") { this.cur.id = uid(); this.cur.title += " (사본)"; } this.fillEdit(); },
@@ -1173,6 +1195,7 @@ const P = {
   }
 };
 
+$("tpw").addEventListener("keydown", e => e.key === "Enter" && H.unlock());
 const qc = new URLSearchParams(location.search).get("code");
 if (qc) { $("joinCode").value = qc; $("joinName").focus(); }
 </script>
