@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>퀴즈 월드 - 캐릭터 퀴즈 게임</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#14123a;--card:#221f5c;--card2:#2d2a75;--gold:#ffc83d;--gold2:#ff9f1c;--ok:#2ecc71;--bad:#ff4d6d;--sub:#b9b6ff;--c1:#ff4d6d;--c2:#3a86ff;--c3:#ffbe0b;--c4:#06d6a0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Pretendard,system-ui,sans-serif;background:radial-gradient(circle at 20% 0%,#2b2780,var(--bg) 60%);color:#fff;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none}
+input,textarea,select{font-family:inherit;font-size:16px}
+.screen{display:none;min-height:100vh;padding:20px;max-width:1100px;margin:0 auto}
+.screen.on{display:block}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90vh;text-align:center}
+.logo{font-size:54px;font-weight:900;letter-spacing:-2px}
+.logo span{color:var(--gold)}
+.tag{color:var(--sub);margin:6px 0 24px}
+.btn{background:var(--gold);color:#2a1a00;font-weight:800;font-size:18px;padding:14px 26px;border-radius:14px;box-shadow:0 5px 0 var(--gold2)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gold2)}
+.btn.blue{background:#5b5bff;color:#fff;box-shadow:0 5px 0 #3a35c9}
+.btn.gray{background:#4a4785;color:#fff;box-shadow:0 5px 0 #33306b}
+.btn.red{background:var(--bad);color:#fff;box-shadow:0 5px 0 #b8223f}
+.btn.green{background:var(--ok);color:#fff;box-shadow:0 5px 0 #1e9150}
+.btn.big{font-size:22px;padding:18px 40px}
+.btn.sm{font-size:14px;padding:8px 14px}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:16px}
+.inp{width:100%;padding:14px;border-radius:12px;border:2px solid #4a4785;background:#17154a;color:#fff;margin:6px 0 12px}
+h2{font-size:26px;margin-bottom:14px}
+h3{font-size:18px;margin-bottom:10px;color:var(--gold)}
+.small{font-size:13px;color:var(--sub)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.codebox{background:#fff;color:#14123a;border-radius:18px;padding:16px 30px}
+.codebox .c{font-size:60px;font-weight:900;letter-spacing:8px}
+.players{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+.chip{background:var(--card2);padding:10px 18px;border-radius:30px;font-weight:700;animation:pop .3s}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.lbrow{display:flex;align-items:center;gap:10px;background:var(--card2);padding:10px 14px;border-radius:12px;margin-bottom:6px}
+.lbrow .rk{width:28px;font-weight:900;font-size:18px;color:var(--gold)}
+.lbrow .nm{flex:1;font-weight:700;text-align:left}
+.lbrow .mn{font-weight:900;color:var(--gold)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:26px 0}
+.pod{width:150px;border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:12px;font-weight:800}
+.p1{height:220px;background:linear-gradient(#ffd75e,#ff9f1c);color:#3a2300}.p2{height:170px;background:linear-gradient(#e6e6ff,#a9a7d9);color:#222}.p3{height:130px;background:linear-gradient(#ffb98a,#d9733a);color:#2a1200}
+.kit{display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:14px 16px;border-radius:12px;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.qitem{display:flex;gap:8px;align-items:center;background:var(--card2);padding:10px 12px;border-radius:10px;margin-bottom:6px;font-size:14px}
+.qitem .q{flex:1}.qitem .a{color:var(--ok);font-weight:700}
+textarea.inp{min-height:150px;font-size:14px}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mcard{background:var(--card2);border-radius:16px;padding:16px;text-align:left;color:#fff;border:3px solid transparent}
+.mcard.on{border-color:var(--gold);background:#3a3690}
+.mcard .mi{font-size:40px}.mcard .mmap{font-size:12px;font-weight:800;color:var(--gold)}.mcard .mt{font-size:19px;font-weight:900;margin:4px 0}.mcard .md{font-size:13px;color:var(--sub);line-height:1.5}
+.mcard .mk{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;background:#0005}
+.opt{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.opt label{min-width:120px;font-weight:700}
+.opt select{padding:10px;border-radius:10px;border:2px solid #4a4785;background:#17154a;color:#fff}
+.avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 12px}
+.av{font-size:30px;background:#17154a;border-radius:12px;padding:4px 0;border:3px solid transparent;height:58px;display:flex;align-items:center;justify-content:center}
+.av img{max-height:48px;max-width:100%}
+.av.on{border-color:var(--gold);background:#3a3690}
+.toast{position:fixed;bottom:200px;left:50%;transform:translateX(-50%);max-width:86vw;background:#000d;padding:10px 18px;border-radius:12px;z-index:99;display:none;font-weight:800;text-align:center;pointer-events:none}
+.mode{font-size:12px;padding:6px 10px;border-radius:8px;background:#0006}
+/* ===== 게임 화면 ===== */
+#sPlay,#sHostGame{padding:0;max-width:none}
+#game{position:fixed;inset:0;display:block;touch-action:none;background:#2d6a2d}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px;gap:8px;pointer-events:none;z-index:5}
+.pill{background:#000a;border-radius:14px;padding:8px 12px;font-weight:800;pointer-events:auto}
+.ebar{width:150px;height:14px;background:#fff3;border-radius:7px;overflow:hidden;margin-top:4px}
+.ebar b{display:block;height:100%;background:linear-gradient(90deg,#ffe14d,#ff9f1c);transition:width .2s}
+.ebar.low b{background:linear-gradient(90deg,#ff4d6d,#ff9f1c)}
+.minfo{position:fixed;top:124px;left:50%;transform:translateX(-50%);background:#000a;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px;z-index:5;white-space:nowrap;pointer-events:none}
+.ctrl{position:fixed;bottom:18px;right:16px;display:flex;flex-direction:column;gap:10px;z-index:6;align-items:flex-end}
+.qbtn{background:linear-gradient(#ffd75e,#ff9f1c);color:#3a2300;font-size:20px;font-weight:900;padding:16px 22px;border-radius:50px;box-shadow:0 5px 0 #c26a00}
+.qbtn.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.abtn{width:86px;height:86px;border-radius:50%;background:#3a86ff;color:#fff;font-size:15px;font-weight:900;box-shadow:0 5px 0 #1f56b5;display:none;line-height:1.2}
+.joy{position:fixed;width:120px;height:120px;border-radius:50%;background:#fff2;border:3px solid #fff5;display:none;z-index:4;pointer-events:none}
+.joy i{position:absolute;width:54px;height:54px;border-radius:50%;background:#fffa;left:33px;top:33px}
+.keyhint{position:fixed;bottom:14px;left:14px;font-size:12px;color:#fffa;background:#0006;padding:6px 10px;border-radius:8px;z-index:5;pointer-events:none}
+.bigmsg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:120px;font-weight:900;color:#fff;-webkit-text-stroke:4px #1a1650;text-shadow:0 8px 0 #0007;z-index:30;pointer-events:none;display:none;white-space:nowrap}
+.bigmsg.pop{animation:bigpop 1s ease-out forwards}
+@keyframes bigpop{0%{transform:translate(-50%,-50%) scale(2.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+.feed{position:fixed;left:10px;top:162px;z-index:6;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:70vw}
+.feed div{background:#000b;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px;animation:feedin .3s ease-out}
+@keyframes feedin{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.sbtn{width:66px;height:66px;border-radius:50%;background:#ffc83d;color:#3a2300;font-size:24px;font-weight:900;box-shadow:0 4px 0 #c26a00;display:none;line-height:1}
+.sbtn small{display:block;font-size:11px}
+.mute{pointer-events:auto;background:#fff2;color:#fff;border-radius:8px;padding:2px 8px;font-size:15px;margin-top:4px;border:none}
+.upgrow{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.upgrow .lvdots{display:flex;gap:3px;margin-top:4px}.upgrow .lvdots i{width:16px;height:6px;border-radius:3px;background:#3c3980}.upgrow .lvdots i.f{background:var(--gold)}
+.hitflash{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle,transparent 40%,rgba(79,195,247,.55));display:none}
+.teamsc div.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.15)}}
+/* 퀴즈 오버레이 */
+.quiz{position:fixed;inset:0;background:#14123af2;z-index:20;display:none;padding:16px;overflow:auto}
+.quiz.on{display:block}
+.quiz .inner{max-width:700px;margin:0 auto}
+.qtext{background:#fff;color:#14123a;border-radius:18px;padding:26px 18px;font-size:24px;font-weight:800;text-align:center;min-height:130px;display:flex;align-items:center;justify-content:center;margin:12px 0;word-break:keep-all}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch{padding:20px 10px;border-radius:16px;font-size:19px;font-weight:800;color:#fff;min-height:90px;word-break:keep-all;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.ch0{background:var(--c1)}.ch1{background:var(--c2)}.ch2{background:var(--c3);color:#3a2a00}.ch3{background:var(--c4);color:#003a2a}
+.ch.right{outline:5px solid #fff;filter:brightness(1.15)}.ch.wrong{opacity:.35}
+.qfb{text-align:center;font-size:26px;font-weight:900;height:40px;margin-top:10px}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:18px;padding:18px;z-index:15;width:min(92vw,460px);display:none;max-height:85vh;overflow:auto}
+.panel.on{display:block}
+.shopitem{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* 호스트 */
+.hostwrap{display:flex;height:100vh}
+.hostmap{flex:1;position:relative}
+#hcanvas{width:100%;height:100%;display:block;background:#2d6a2d}
+.side{width:300px;background:#120f33;padding:14px;overflow:auto}
+.htimer{font-size:44px;font-weight:900;color:var(--gold)}
+.teamsc{display:flex;gap:8px;margin:10px 0}
+.teamsc div{flex:1;border-radius:12px;padding:10px;text-align:center;font-weight:900;font-size:26px}
+@media(max-width:700px){.hostwrap{flex-direction:column}.side{width:100%;height:40vh}.qtext{font-size:20px;min-height:100px}.ch{font-size:16px;min-height:70px}.logo{font-size:42px}.pod{width:100px}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- 홈 -->
+<section class="screen on" id="sHome">
+  <div class="center">
+    <div class="logo">퀴즈<span>월드</span></div>
+    <div class="tag">문제를 맞혀 ⚡에너지를 모으고, 캐릭터로 8개의 세계를 누비세요!</div>
+    <div class="card" style="width:100%;max-width:400px">
+      <h3>학생 참여</h3>
+      <input class="inp" id="joinCode" inputmode="numeric" maxlength="6" placeholder="게임 코드 6자리">
+      <input class="inp" id="joinName" maxlength="10" placeholder="닉네임">
+      <div class="small" style="text-align:left">캐릭터 고르기</div>
+      <div class="avatars" id="avatars"></div>
+      <button class="btn big" style="width:100%" onclick="P.join()">참여하기</button>
+    </div>
+    <button class="btn gray" onclick="H.openKits()">선생님: 퀴즈 키트 · 게임 열기</button>
+    <div class="small" style="margin-top:16px"><span class="mode" id="modeLabel"></span></div>
+  </div>
+</section>
+
+<!-- 키트 목록 -->
+<section class="screen" id="sKits">
+  <div class="topbar"><h2>내 퀴즈 키트</h2><div class="row"><button class="btn blue" onclick="H.newKit()">+ 새 키트</button><button class="btn gray" onclick="show('sHome')">처음으로</button></div></div>
+  <div id="kitList"></div>
+</section>
+
+<!-- 키트 편집 -->
+<section class="screen" id="sEdit">
+  <div class="topbar"><h2>키트 편집</h2><div class="row"><button class="btn green" onclick="H.saveKit()">저장</button><button class="btn gray" onclick="H.openKits()">목록</button></div></div>
+  <div class="card"><h3>키트 제목</h3><input class="inp" id="kitTitle" placeholder="예) 5학년 소프트웨어 기초"></div>
+  <div class="card"><h3>문제 한 개 추가</h3>
+    <input class="inp" id="eQ" placeholder="문제"><input class="inp" id="eA" placeholder="정답" style="border-color:#1e9150">
+    <div class="row"><input class="inp" id="eW1" placeholder="오답 1" style="flex:1;min-width:140px"><input class="inp" id="eW2" placeholder="오답 2 (선택)" style="flex:1;min-width:140px"><input class="inp" id="eW3" placeholder="오답 3 (선택)" style="flex:1;min-width:140px"></div>
+    <button class="btn blue" onclick="H.addQ()">문제 추가</button></div>
+  <div class="card"><h3>여러 문제 한 번에 붙여넣기</h3>
+    <div class="small">한 줄에 한 문제: <b>문제 | 정답 | 오답1 | 오답2 | 오답3</b> (구글시트·엑셀 복사 붙여넣기 가능)</div>
+    <textarea class="inp" id="bulk"></textarea><button class="btn blue" onclick="H.bulkAdd()">붙여넣은 문제 추가</button></div>
+  <div class="card"><h3>문제 목록 (<span id="qCount">0</span>)</h3><div id="qList"></div></div>
+</section>
+
+<!-- 모드 선택 -->
+<section class="screen" id="sSetup">
+  <div class="topbar"><h2 id="setupTitle">게임 모드 선택</h2><button class="btn gray" onclick="H.openKits()">뒤로</button></div>
+  <div class="modes" id="modeGrid"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="opt"><label>게임 시간</label><select id="goalMin"><option>3</option><option selected>5</option><option>7</option><option>10</option><option>15</option></select> 분</div>
+    <div class="opt"><label>아이템</label><select id="itemMode"><option value="auto" selected>🎁 자동 지급 — 정답 3개마다 (추천)</option><option value="shop">🛒 상점에서 직접 구매</option></select></div>
+    <div class="opt" id="oCtf"><label>승리 깃발 수</label><select id="ctfGoal"><option>3</option><option selected>5</option><option>10</option></select></div>
+    <div class="small" id="assetState" style="margin-top:6px"></div>
+    <button class="btn gray sm" style="margin-top:10px" onclick="H.downloadGuide()">🗺️ 이 맵 설계도 받기 (제미나이용)</button>
+  </div>
+  <button class="btn big" onclick="H.host()">게임 열기</button>
+</section>
+
+<!-- 대기실 -->
+<section class="screen" id="sLobby">
+  <div class="center" style="justify-content:flex-start;padding-top:20px">
+    <div style="font-size:24px;font-weight:900" id="lobbyMode"></div>
+    <div class="small" style="margin:6px 0 10px">접속 주소: <b id="joinUrl"></b></div>
+    <div class="row" style="justify-content:center;gap:24px">
+      <div class="codebox"><div class="small" style="color:#555">게임 코드</div><div class="c" id="lobbyCode">------</div></div>
+      <img id="qr" width="150" height="150" style="border-radius:12px;background:#fff;padding:6px" alt="QR">
+    </div>
+    <h2 style="margin-top:20px">참가자 <span id="pCount">0</span>명</h2>
+    <div class="row" style="justify-content:center"><button class="btn big green" onclick="H.start()">게임 시작</button><button class="btn red" onclick="H.cancel()">취소</button></div>
+    <div class="players" id="lobbyPlayers"></div>
+  </div>
+</section>
+
+<!-- 호스트 관전 -->
+<section class="screen" id="sHostGame">
+  <div class="hostwrap">
+    <div class="hostmap"><canvas id="hcanvas"></canvas><div class="feed" id="hfeed" style="position:absolute;top:12px;left:12px"></div><div class="bigmsg" id="hbig" style="position:absolute"></div></div>
+    <div class="side">
+      <div class="small" id="hMode"></div>
+      <div class="htimer" id="hTimer">--:--</div>
+      <button class="mute" style="background:#ffffff22;margin-bottom:6px" id="hmute" onclick="SND.toggleBgm()">🎵 배경음악 켜짐</button>
+      <div class="small">코드 <b id="hCode"></b></div>
+      <div id="hInfo"></div>
+      <button class="btn red sm" style="margin:10px 0" onclick="H.end()">게임 종료</button>
+      <h3>실시간 순위</h3><div id="hBoard"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 학생 대기 -->
+<section class="screen" id="sWait">
+  <div class="center">
+    <div style="font-size:70px;height:90px;display:flex;align-items:center;justify-content:center" id="waitAv"></div>
+    <div style="font-size:28px;font-weight:900" id="waitName"></div>
+    <div style="font-size:22px;font-weight:900;margin-top:16px" id="waitMode"></div>
+    <div class="small" id="waitDesc" style="max-width:440px;margin:8px 0 16px;line-height:1.6"></div>
+    <div class="card" style="max-width:440px;text-align:left;font-size:14px;line-height:1.8">
+      🕹️ <b>이동</b>: 화면 왼쪽을 누르고 드래그 (키보드: WASD/방향키)<br>
+      ⚡ <b>문제 풀기</b>: 오른쪽 아래 노란 버튼 (키보드: Q)<br>
+      🔵 <b>행동</b>: 파란 동그라미 버튼 (키보드: 스페이스)<br>
+      움직이면 에너지가 줄어요. 에너지가 없으면 아주 느려져요!
+    </div>
+    <div class="tag">선생님이 시작할 때까지 기다려 주세요 ⏳</div>
+  </div>
+</section>
+
+<!-- 학생 게임 -->
+<section class="screen" id="sPlay">
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="pill"><div id="hudName" style="font-size:13px"></div><div style="font-size:22px;color:var(--gold)" id="hudScore">0</div><div id="hudCoin" style="font-size:14px;display:none"></div><button class="mute" id="pmute" onclick="SND.toggleSfx()">🔊</button></div>
+    <div class="pill" style="text-align:right"><div id="hudTime">--:--</div><div style="font-size:13px">⚡ <span id="hudE">0</span></div><div class="ebar" id="ebar"><b id="ebarFill"></b></div></div>
+  </div>
+  <div class="minfo" id="minfo"></div>
+  <div class="hitflash" id="hitflash"></div>
+  <div class="feed" id="pfeed"></div>
+  <div class="bigmsg" id="pbig"></div>
+  <div class="joy" id="joy"><i id="joyK"></i></div>
+  <div class="keyhint">이동: 왼쪽 드래그 · WASD</div>
+  <div class="ctrl">
+    <button class="sbtn" id="sbtn" onclick="P.shopB()">🛒<small>상점</small></button>
+    <button class="abtn" id="abtn" onclick="P.action()"></button>
+    <button class="qbtn" id="qbtn" onclick="P.openQuiz()">⚡ 문제 풀기</button>
+  </div>
+  <div class="quiz" id="quiz"><div class="inner">
+    <div class="row" style="justify-content:space-between"><div style="font-weight:900">⚡ <span id="qE"></span> <span class="small" id="qStreak"></span></div><button class="btn gray sm" onclick="P.closeQuiz()">🗺️ 게임으로 돌아가기</button></div>
+    <div class="qtext" id="qText"></div><div class="choices" id="qChoices"></div><div class="qfb" id="qFb"></div>
+  </div></div>
+  <div class="panel" id="panel"></div>
+</section>
+
+<!-- 결과 -->
+<section class="screen" id="sResult">
+  <div class="center" style="justify-content:flex-start;padding-top:30px">
+    <div class="logo" style="font-size:38px">🏆 최종 결과</div>
+    <div id="resMsg" style="font-size:24px;font-weight:900;margin-top:10px;color:var(--gold)"></div>
+    <div class="podium" id="podium"></div>
+    <div class="card" style="width:100%;max-width:600px"><div id="finalBoard"></div></div>
+    <div id="myResult" style="font-size:22px;font-weight:800;margin:10px 0"></div>
+    <button class="btn" onclick="location.href=location.pathname">처음으로</button>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   1) Firebase 설정 — 본인 프로젝트 값을 넣으세요.
+      비워 두면 로컬 테스트 모드(같은 브라우저의 탭끼리만)로 동작합니다.
+   2) 그림 파일 (제미나이로 만든 그림) — 이 html 파일 옆에 폴더를 만들어 넣으세요.
+      assets/maps/gems.jpg, ctf.jpg, zombie.jpg, balloon.jpg, fish.jpg, lava.jpg, farm.jpg, tag.jpg  (16:9, png도 가능)
+      assets/chars/c1.png ~ c12.png  (초록색 #00FF00 배경 → 자동으로 투명 처리)
+      파일이 없으면 기본 그림으로 표시됩니다.
+   ===================================================================== */
+const FIREBASE_CONFIG = { apiKey: "", authDomain: "", databaseURL: "", projectId: "", appId: "" };
+const ASSET_PATH = "assets/";
+
+/* ===================== DB ===================== */
+const DB = (() => {
+  if (FIREBASE_CONFIG.databaseURL && window.firebase) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database(); let off = 0;
+    db.ref(".info/serverTimeOffset").on("value", s => off = s.val() || 0);
+    return { mode: "온라인 모드 (Firebase)", now: () => Date.now() + off,
+      set: (p, v) => db.ref(p).set(v), update: (p, v) => db.ref(p).update(v), get: p => db.ref(p).get().then(s => s.val()),
+      on: (p, cb) => { const r = db.ref(p), f = s => cb(s.val()); r.on("value", f); return () => r.off("value", f); }, remove: p => db.ref(p).remove(),
+      onDisconnectRemove: p => db.ref(p).onDisconnect().remove() };
+  }
+  const KEY = "quizworld_localdb", bc = "BroadcastChannel" in window ? new BroadcastChannel("quizworld") : null, subs = new Set();
+  let cache = null;
+  const load = () => { if (cache) return cache; try { cache = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { cache = {}; } return cache; };
+  const at = (t, p) => p.split("/").filter(Boolean).reduce((o, k) => (o == null ? undefined : o[k]), t);
+  const put = (t, p, v) => { const ks = p.split("/").filter(Boolean); let o = t; ks.slice(0, -1).forEach(k => { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; }); if (v === null || v === undefined) delete o[ks.at(-1)]; else o[ks.at(-1)] = v; };
+  const clone = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+  const fire = () => { const t = load(); subs.forEach(s => s.cb(clone(at(t, s.p)))); };
+  const ext = () => { cache = null; fire(); };
+  const save = t => { localStorage.setItem(KEY, JSON.stringify(t)); bc && bc.postMessage(1); fire(); };
+  window.addEventListener("storage", e => e.key === KEY && ext()); bc && (bc.onmessage = ext);
+  return { mode: "로컬 테스트 모드 (같은 브라우저 탭끼리만)", now: () => Date.now(),
+    set: async (p, v) => { const t = load(); put(t, p, clone(v)); save(t); },
+    update: async (p, obj) => { const t = load(); Object.entries(obj).forEach(([k, v]) => put(t, p + "/" + k, clone(v))); save(t); },
+    get: async p => clone(at(load(), p)),
+    on: (p, cb) => { const s = { p, cb }; subs.add(s); setTimeout(() => cb(clone(at(load(), p)))); return () => subs.delete(s); },
+    remove: async p => { const t = load(); put(t, p, null); save(t); }, onDisconnectRemove: () => {} };
+})();
+
+/* ===================== 공통 ===================== */
+const $ = id => document.getElementById(id);
+const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on"); window.scrollTo(0, 0); };
+const toast = m => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800); };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => { n = Math.floor(n || 0); if (n >= 1e8) return (n / 1e8).toFixed(1) + "억"; if (n >= 1e4) return (n / 1e4).toFixed(1) + "만"; return n.toLocaleString(); };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const mmss = ms => { ms = Math.max(0, ms); return String(Math.floor(ms / 60000)).padStart(2, "0") + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0"); };
+const toArr = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
+$("modeLabel").textContent = DB.mode;
+
+/* ===================== 소리 (파일 없이 브라우저에서 합성) ===================== */
+const SND = {
+  ctx: null, sfxOn: true, bgmOn: false, step: 0, timer: null,
+  init() { if (this.ctx) { this.ctx.resume && this.ctx.resume(); return; } try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.ctx.createGain(); this.master.gain.value = 0.6; this.master.connect(this.ctx.destination); this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = 0.35; this.bgmGain.connect(this.master); } catch (e) { } },
+  tone(f, d, type = "square", v = 0.12, when = 0, slide = 0, out) { const c = this.ctx; if (!c) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(out || this.master); o.start(t); o.stop(t + d + 0.03); },
+  noise(d, v = 0.2, when = 0, freq = 1000, type = "highpass", out) { const c = this.ctx; if (!c) return; const t = c.currentTime + when, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(f); f.connect(g); g.connect(out || this.master); s.start(t); },
+  play(n) {
+    if (!this.ctx || !this.sfxOn) return;
+    const T = (...a) => this.tone(...a), N = (...a) => this.noise(...a);
+    ({
+      throw: () => { T(420, .16, "sine", .14, 0, 2.4); N(.12, .05, 0, 2500); },
+      splash: () => { N(.45, .32, 0, 500, "bandpass"); N(.25, .15, .03, 3000); T(1200, .12, "sine", .08, 0, .4); },
+      pop: () => { N(.18, .12, 0, 900, "bandpass"); },
+      hurt: () => { N(.5, .35, 0, 400, "bandpass"); T(380, .35, "square", .1, 0, .35); T(250, .3, "triangle", .1, .12, .5); },
+      hit: () => { T(880, .08, "square", .1); T(1320, .14, "square", .1, .07); N(.3, .18, 0, 600, "bandpass"); },
+      correct: () => { T(660, .09, "square", .09); T(880, .09, "square", .09, .08); T(1320, .18, "square", .09, .16); },
+      wrong: () => { T(240, .16, "sawtooth", .07); T(180, .26, "sawtooth", .07, .14); },
+      coin: () => { T(988, .07, "square", .08); T(1319, .2, "square", .08, .06); },
+      buy: () => { T(523, .08, "square", .09); T(659, .08, "square", .09, .07); T(784, .08, "square", .09, .14); T(1047, .2, "square", .09, .21); },
+      beep: () => T(880, .12, "square", .12),
+      beepHi: () => T(1175, .1, "square", .13),
+      go: () => { T(1047, .12, "square", .12); T(1568, .35, "square", .12, .1); },
+      empty: () => T(160, .12, "triangle", .1),
+      siren: () => { T(760, .22, "square", .08); T(560, .22, "square", .08, .25); },
+      groan: () => { T(170, .6, "sawtooth", .1, 0, .55); T(120, .6, "sawtooth", .06, .05, .6); },
+      dash: () => { N(.22, .1, 0, 1500); T(300, .2, "sine", .08, 0, 3); },
+      plant: () => { T(500, .08, "triangle", .1, 0, 1.6); N(.1, .06, 0, 3000); },
+      cast: () => { T(900, .25, "sine", .08, 0, .3); N(.15, .05, 0, 4000); },
+      catch: () => { N(.3, .2, 0, 600, "bandpass"); T(784, .08, "square", .08, .1); T(1175, .16, "square", .08, .18); },
+      flag: () => { [659, 784, 988].forEach((f, i) => T(f, .12, "square", .1, i * .09)); },
+      shield: () => { T(1200, .25, "sine", .12, 0, .6); T(1600, .3, "sine", .08, .05, .7); },
+      fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => T(f, i === 5 ? .6 : .15, "square", .1, i * .14)); }
+    })[n]?.();
+  },
+  /* 여름 느낌 배경음악 (8마디 반복) */
+  NOTE: { C3: 131, D3: 147, E3: 165, F3: 175, G3: 196, A3: 220, B3: 247, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880, C6: 1047 },
+  MEL: ["E5", "G5", "A5", "G5", "E5", "D5", "C5", "D5", "E5", "G5", "C6", "A5", "G5", "-", "E5", "-", "F5", "A5", "C6", "A5", "G5", "E5", "D5", "E5", "D5", "C5", "D5", "E5", "C5", "-", "-", "-"],
+  BASS: ["C3", "C3", "G3", "G3", "A3", "A3", "E3", "G3", "F3", "F3", "C3", "C3", "G3", "G3", "C3", "G3"],
+  MEL2: ["A4", "C5", "E5", "C5", "A4", "G4", "E4", "G4", "A4", "C5", "E5", "D5", "C5", "-", "B4", "-", "F4", "A4", "C5", "A4", "G4", "E4", "D4", "E4", "E4", "-", "G4", "B4", "A4", "-", "-", "-"],
+  BASS2: ["A3", "A3", "E3", "E3", "F3", "F3", "G3", "G3", "D3", "D3", "A3", "A3", "E3", "E3", "A3", "E3"],
+  startBgm(variant) {
+    if (variant !== undefined) this.variant = variant;
+    if (!this.ctx || this.timer) return; this.bgmOn = true; this.step = 0; const minor = this.variant === "minor", spb = 60 / (minor ? 132 : 150) / 2, MEL = minor ? this.MEL2 : this.MEL, BASS = minor ? this.BASS2 : this.BASS;
+    let next = this.ctx.currentTime + 0.1;
+    this.timer = setInterval(() => {
+      while (next < this.ctx.currentTime + 0.25) {
+        const i = this.step % 32, m = MEL[i], when = next - this.ctx.currentTime;
+        if (m !== "-") this.tone(this.NOTE[m], spb * 1.6, "square", .045, when, 0, this.bgmGain);
+        if (i % 2 === 0) this.tone(this.NOTE[BASS[(i / 2) % 16]], spb * 1.8, "triangle", .11, when, 0, this.bgmGain);
+        if (i % 2 === 1) this.noise(.04, .03, when, 7000, "highpass", this.bgmGain);
+        if (i % 4 === 0) this.tone(110, .12, "sine", .12, when, .4, this.bgmGain);
+        this.step++; next += spb;
+      }
+    }, 60);
+  },
+  stopBgm() { clearInterval(this.timer); this.timer = null; this.bgmOn = false; },
+  toggleBgm() { this.init(); this.bgmOn ? this.stopBgm() : this.startBgm(); const b = $("hmute"); if (b) b.textContent = this.bgmOn ? "🎵 배경음악 켜짐" : "🔇 배경음악 꺼짐"; },
+  toggleSfx() { this.init(); this.sfxOn = !this.sfxOn; const b = $("pmute"); if (b) b.textContent = this.sfxOn ? "🔊" : "🔇"; }
+};
+/* 큰 글자 (카운트다운) */
+function bigMsg(id, txt, color = "#fff") { const e = $(id); if (!e) return; e.textContent = txt; e.style.color = color; e.style.display = "block"; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); }
+function countdown(id, startAt, endAt, now, st) {
+  if (now < startAt) { const n = Math.ceil((startAt - now) / 1000); if (st.last !== n) { st.last = n; bigMsg(id, n); SND.play("beep"); } return; }
+  if (!st.go) { st.go = 1; bigMsg(id, "시작!", "#ffe066"); SND.play("go"); return; }
+  const left = endAt - now; if (left > 0 && left <= 10000) { const n = Math.ceil(left / 1000); if (st.last !== "e" + n) { st.last = "e" + n; bigMsg(id, n, "#ff6b6b"); SND.play("beepHi"); } }
+}
+/* 시각 효과 (월드 좌표) */
+const FX = {
+  parts: [], floats: [], rings: [],
+  splash(x, y) { for (let i = 0; i < 22; i++) { const a = Math.random() * 7, v = 80 + Math.random() * 220; this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: .5 + Math.random() * .4, t: 0, c: Math.random() < .3 ? "#ffffff" : "#4fc3f7", s: 3 + Math.random() * 5 }); } this.rings.push({ x, y, t: 0, life: .45, r: 60, c: "#4fc3f7" }); },
+  sparkle(x, y, c = "#ffe066") { for (let i = 0; i < 12; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 120; this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .45, t: 0, c, s: 3 + Math.random() * 3 }); } },
+  puff(x, y) { for (let i = 0; i < 6; i++) { const a = Math.random() * 7; this.parts.push({ x, y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, life: .3, t: 0, c: "#ffffffaa", s: 6 }); } },
+  text(x, y, txt, c = "#ffe066") { this.floats.push({ x, y, txt, c, t: 0, life: 1.1 }); },
+  draw(ctx, dt) {
+    this.parts = this.parts.filter(p => (p.t += dt) < p.life); this.rings = this.rings.filter(r => (r.t += dt) < r.life); this.floats = this.floats.filter(f => (f.t += dt) < f.life);
+    this.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill(); });
+    this.rings.forEach(r => { const k = r.t / r.life; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.c; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(r.x, r.y + 10, r.r * k, r.r * k * .5, 0, 0, 7); ctx.stroke(); });
+    this.floats.forEach(f => { const k = f.t / f.life; ctx.globalAlpha = 1 - k * k; ctx.font = "900 26px Pretendard,sans-serif"; ctx.lineWidth = 5; ctx.strokeStyle = "#0009"; ctx.strokeText(f.txt, f.x, f.y - 40 - k * 50); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y - 40 - k * 50); });
+    ctx.globalAlpha = 1;
+  }
+};
+const POPPED = new Set();
+/* 업그레이드 (문제를 맞혀 얻는 ⭐별로 구매) */
+const U_SHOE = { n: "👟 빠른 신발", d: "이동 속도가 빨라져요", c: [30, 80, 180] };
+const U_ECO = { n: "🔋 에너지 절약", d: "움직여도 에너지가 덜 줄어요", c: [30, 90, 200] };
+const U_DASH = { n: "💨 대시 신발", d: "대시 버튼이 생겨요 (순간 질주)", c: [40] };
+const U_MAG = { n: "🧲 자석", d: "멀리 있는 것도 끌어와 주워요", c: [30, 90, 200] };
+const UPG = {
+  balloon: { shoe: U_SHOE, big: { n: "🎈 왕 물풍선", d: "물풍선이 커져서 맞히기 쉬워요", c: [40, 110, 250] }, rapid: { n: "⚡ 연사 장갑", d: "더 빨리 연속으로 던져요", c: [30, 90, 200] }, coat: { n: "🧥 방수 우비", d: "맞았을 때 기절 시간이 줄어요", c: [40, 100, 220] }, triple: { n: "🔱 3갈래 발사", d: "한 번에 3개! (에너지 2배 사용)", c: [300] } },
+  gems: { shoe: U_SHOE, mag: U_MAG, eco: U_ECO, appr: { n: "🔎 보석 감정사", d: "보석 하나당 점수 +1", c: [60, 180] } },
+  ctf: { shoe: U_SHOE, eco: U_ECO, dash: U_DASH, guard: { n: "🛡️ 수호 방패", d: "상대에게 잡혀도 한 번 버텨요 (1회용)", c: [50], use: 1 } },
+  zombie: { shoe: U_SHOE, eco: U_ECO, dash: U_DASH, radar: { n: "📡 레이더", d: "가장 가까운 상대 방향을 알려줘요", c: [40] }, garlic: { n: "🧄 마늘 목걸이", d: "인간일 때 좀비에게 한 번 버텨요 (1회용)", c: [50], use: 1 } },
+  lava: { shoe: U_SHOE, mag: U_MAG, eco: U_ECO, boots: { n: "🥾 내열 장화", d: "용암에 빠져도 동전을 덜 잃어요", c: [40, 110, 250] } },
+  tag: { shoe: U_SHOE, eco: U_ECO, dash: U_DASH, candy: { n: "🍬 사탕 방패", d: "술래에게 잡혀도 한 번 버텨요 (1회용)", c: [50], use: 1 } },
+  fish: { shoe: U_SHOE, eco: U_ECO, lucky: { n: "🍀 행운의 찌", d: "낚시가 더 빨리 끝나요", c: [40, 120] } },
+  farm: { shoe: U_SHOE, eco: U_ECO, water: { n: "🚿 물뿌리개", d: "농작물이 더 빨리 자라요", c: [40, 120, 260] } }
+};
+const BUPG = UPG.balloon;
+/* 화면 번쩍임 */
+function flash(color, ms) { const hf = $("hitflash"); if (!hf) return; hf.style.background = `radial-gradient(circle,transparent 40%,${color})`; hf.style.display = "block"; clearTimeout(hf._t); hf._t = setTimeout(() => hf.style.display = "none", ms); }
+
+/* ===================== 모드 ===================== */
+const AVATARS = ["🐶", "🐱", "🐰", "🦊", "🐼", "🐸", "🐯", "🐵", "🐧", "🦄", "🐨", "🐷"];
+const TEAM = [{ n: "🔴 레드팀", c: "#ff4d6d" }, { n: "🔵 블루팀", c: "#3a86ff" }];
+const MODES = {
+  gems: { icon: "💎", name: "보석 사냥", map: "수정 동굴", kind: "개인전", desc: "반짝이는 수정 동굴 곳곳에 보석이 나타나요. 먼저 달려가 줍는 사람이 임자! 👑 왕관은 10점." },
+  ctf: { icon: "🚩", name: "깃발 뺏기", map: "두 왕국의 성", kind: "팀전 (2팀)", desc: "강 건너 상대 성의 깃발을 들고 우리 성으로! 상대 땅에서 상대에게 닿으면 우리 성으로 쫓겨나요." },
+  zombie: { icon: "🧟", name: "좀비 감염", map: "으스스한 마을", kind: "술래잡기", desc: "공동묘지에서 좀비가 깨어났어요! 좀비에게 닿으면 나도 좀비. 인간은 끝까지 살아남으세요." },
+  balloon: { icon: "💦", name: "물풍선 배틀", map: "여름 워터파크", kind: "팀전 (2팀)", desc: "에너지로 물풍선을 던져 상대 팀을 맞히세요. 맞으면 3초 기절! 파라솔과 미끄럼틀 뒤에 숨어요." },
+  fish: { icon: "🎣", name: "낚시 섬", map: "열대 섬", kind: "개인전", desc: "섬 곳곳의 호수에서 낚시하고 가운데 상점에서 팔아요. 번 돈으로 낚싯대와 가방을 업그레이드!" },
+  lava: { icon: "🌋", name: "용암 탈출", map: "화산 섬", kind: "개인전", desc: "화산이 폭발하면 용암이 덮쳐요! 경고가 뜨면 돌섬 위로 피하세요. 동전을 모으되 용암에 닿으면 절반을 잃어요." },
+  farm: { icon: "🌾", name: "행복 농장", map: "시골 농장", kind: "개인전", desc: "밭에 씨앗을 심고, 다 자라면 수확해 시장에 팔아요. 더 비싼 씨앗을 사서 부자 농부가 되세요!" },
+  tag: { icon: "🍭", name: "술래잡기", map: "사탕 나라", kind: "술래 바꾸기", desc: "술래에게 잡히면 내가 술래! 술래는 다른 친구를 잡아 술래를 넘겨요. 술래가 아닐 때 점수가 쌓여요." }
+};
+const MODE_KEYS = Object.keys(MODES);
+const FISH = [
+  { e: "🥾", n: "낡은 장화", v: 1, w: [30, 22, 15, 10, 6, 3] }, { e: "🐟", n: "멸치", v: 3, w: [35, 30, 25, 20, 15, 10] },
+  { e: "🐠", n: "열대어", v: 12, w: [20, 25, 25, 24, 22, 18] }, { e: "🐡", n: "복어", v: 40, w: [10, 14, 18, 20, 21, 20] },
+  { e: "🦑", n: "오징어", v: 150, w: [4, 6, 10, 14, 17, 19] }, { e: "🐙", n: "문어", v: 600, w: [1, 2, 5, 8, 12, 15] },
+  { e: "🦈", n: "상어", v: 3000, w: [0, 1, 1.5, 3, 5, 9] }, { e: "🐋", n: "고래", v: 20000, w: [0, 0, 0.4, 0.9, 1.8, 4] },
+  { e: "🐉", n: "황금 용왕어", v: 200000, w: [0, 0, 0.1, 0.1, 0.2, 2] }
+];
+const ROD_COST = [0, 60, 600, 6000, 60000, 600000], BAG = [5, 10, 20, 40], BAG_COST = [0, 50, 500, 5000];
+const SEEDS = [{ e: "🥕", n: "당근", v: 5, c: 0 }, { e: "🌽", n: "옥수수", v: 15, c: 60 }, { e: "🍅", n: "토마토", v: 45, c: 400 }, { e: "🎃", n: "호박", v: 140, c: 3000 }, { e: "🍉", n: "수박", v: 450, c: 20000 }, { e: "🍎", n: "황금사과", v: 1600, c: 150000 }];
+const GROW = 12000;
+const PICKUPS = {
+  gems: [{ e: "🔹", v: 1, w: 60 }, { e: "💎", v: 3, w: 32 }, { e: "👑", v: 10, w: 8 }],
+  lava: [{ e: "🪙", v: 1, w: 65 }, { e: "💰", v: 5, w: 28 }, { e: "💎", v: 20, w: 7 }]
+};
+
+/* ===================== 맵 (모드마다 다른 고정 설계) ===================== */
+const W = 1600, Hh = 900;
+const R_ = (t, x, y, w, h) => ({ t, x, y, w, h }), C_ = (t, x, y, r) => ({ t, x, y, r }), Z_ = (z, x, y, w, h) => ({ z, x, y, w, h });
+const mir = o => o.r != null ? { ...o, x: W - o.x } : { ...o, x: W - o.x - o.w, z: o.z === "base0" ? "base1" : o.z };
+const withMirror = arr => [...arr, ...arr.map(mir)];
+const THEME = {
+  gems: { g1: "#4a3f6b", g2: "#433862", dot: "#7a68a8" }, ctf: { g1: "#7cc85a", g2: "#73bd52", dot: "#9be07a" },
+  zombie: { g1: "#55634c", g2: "#4d5a45", dot: "#6f7f63" }, balloon: { g1: "#f4e6c1", g2: "#efdcae", dot: "#fff3d6" },
+  fish: { g1: "#f2d58c", g2: "#ecca78", dot: "#fff0c0" }, lava: { g1: "#5c4b47", g2: "#54443f", dot: "#76625c" },
+  farm: { g1: "#8fd16a", g2: "#86c862", dot: "#a9e386" }, tag: { g1: "#ffd1e8", g2: "#ffc4e1", dot: "#fff" }
+};
+const LAYOUT = {
+  gems: () => ({
+    objs: [R_("rock", 200, 150, 160, 70), R_("rock", 560, 90, 90, 150), R_("rock", 900, 180, 200, 60), R_("rock", 1300, 120, 120, 120), R_("rock", 150, 520, 110, 160), R_("rock", 480, 420, 200, 70),
+      R_("rock", 840, 560, 80, 180), R_("rock", 1080, 420, 220, 70), R_("rock", 1350, 560, 140, 140), R_("rock", 600, 720, 200, 60), R_("rock", 1100, 760, 160, 60),
+      C_("crystal", 420, 300, 30), C_("crystal", 760, 360, 30), C_("crystal", 1200, 300, 30), C_("crystal", 300, 790, 30), C_("crystal", 1000, 680, 30), C_("crystal", 1490, 420, 30), C_("crystal", 720, 180, 30), C_("crystal", 1240, 640, 30)],
+    zones: [Z_("water", 380, 600, 170, 110)] }),
+  ctf: () => ({
+    objs: withMirror([R_("castle", 0, 180, 255, 125), R_("castle", 0, 625, 255, 135), C_("tree", 350, 110, 28), C_("tree", 520, 300, 28), C_("tree", 330, 520, 28), C_("tree", 580, 640, 28), C_("tree", 420, 800, 28), C_("tree", 650, 170, 28), C_("tree", 660, 470, 28), R_("rock", 440, 410, 90, 50), R_("rock", 260, 360, 60, 60)]),
+    zones: [Z_("base0", 0, 305, 190, 320), Z_("base1", W - 190, 305, 190, 320), Z_("water", 770, 0, 60, 120), Z_("water", 770, 220, 60, 160), Z_("water", 770, 520, 60, 160), Z_("water", 770, 780, 60, 120)] }),
+  zombie: () => ({
+    objs: [R_("house", 120, 100, 160, 120), R_("house", 450, 90, 150, 110), R_("house", 1000, 90, 170, 120), R_("house", 1330, 110, 160, 120), R_("house", 130, 640, 160, 130), R_("house", 470, 690, 160, 110),
+      R_("house", 1000, 690, 160, 110), R_("house", 1330, 640, 160, 130), C_("grave", 710, 390, 16), C_("grave", 800, 390, 16), C_("grave", 890, 390, 16), C_("grave", 710, 510, 16), C_("grave", 800, 510, 16), C_("grave", 890, 510, 16),
+      C_("deadtree", 350, 420, 26), C_("deadtree", 1250, 430, 26), C_("deadtree", 560, 500, 26), C_("deadtree", 1060, 380, 26), R_("fence", 300, 300, 180, 14), R_("fence", 1120, 590, 180, 14),
+      R_("stonewall", 644, 322, 311, 20), R_("stonewall", 644, 322, 16, 112), R_("stonewall", 644, 476, 16, 112), R_("stonewall", 939, 322, 16, 112), R_("stonewall", 939, 476, 16, 112), R_("stonewall", 644, 572, 114, 16), R_("stonewall", 840, 572, 115, 16)],
+    zones: [Z_("graveyard", 650, 330, 300, 240)] }),
+  balloon: () => ({
+    objs: withMirror([R_("slide", 610, 60, 70, 150), C_("umbrella", 600, 300, 28), C_("umbrella", 560, 580, 28), C_("umbrella", 420, 440, 28), C_("umbrella", 250, 120, 28), C_("umbrella", 260, 790, 28), R_("rock", 600, 760, 80, 50)]),
+    zones: [Z_("base0", 0, 300, 170, 300), Z_("base1", W - 170, 300, 170, 300), Z_("pool", 290, 150, 220, 140), Z_("pool", 320, 620, 200, 130), Z_("pool", W - 510, 150, 220, 140), Z_("pool", W - 520, 620, 200, 130), Z_("pool", 730, 390, 140, 120)] }),
+  fish: () => ({
+    objs: [C_("palm", 600, 140, 26), C_("palm", 900, 200, 26), C_("palm", 640, 520, 26), C_("palm", 980, 520, 26), C_("palm", 560, 780, 26), C_("palm", 1000, 790, 26), C_("palm", 140, 430, 26), C_("palm", 1460, 450, 26),
+      C_("palm", 790, 690, 26), R_("rock", 300, 420, 90, 60), R_("rock", 1230, 420, 90, 60), R_("rock", 760, 120, 80, 50)],
+    zones: [Z_("sea", 0, 0, W, 70), Z_("sea", 0, Hh - 75, W, 75), Z_("sea", 0, 0, 80, Hh), Z_("sea", W - 80, 0, 80, Hh), Z_("water", 150, 120, 340, 200), Z_("water", 1090, 590, 360, 200), Z_("water", 1100, 120, 320, 180), Z_("water", 170, 590, 300, 180), Z_("shop", 720, 360, 160, 140)] }),
+  lava: () => ({
+    objs: [C_("volcano", 800, 100, 95), R_("rock", 420, 300, 90, 60), R_("rock", 1090, 300, 90, 60), R_("rock", 400, 500, 60, 90), R_("rock", 1140, 500, 60, 90), R_("rock", 760, 620, 80, 50)],
+    zones: [Z_("island", 120, 120, 210, 140), Z_("island", 1270, 120, 210, 140), Z_("island", 700, 350, 200, 140), Z_("island", 140, 620, 210, 150), Z_("island", 1250, 620, 210, 150), Z_("island", 480, 700, 180, 120), Z_("island", 940, 700, 180, 120)] }),
+  farm: () => ({
+    objs: [R_("barn", 70, 70, 230, 170), C_("hay", 1430, 160, 26), C_("hay", 1470, 760, 26), C_("hay", 360, 470, 26), C_("tree", 1300, 450, 28), C_("tree", 1180, 470, 28), C_("tree", 640, 470, 28), R_("fence", 380, 320, 380, 12), R_("fence", 860, 320, 440, 12), R_("fence", 380, 560, 380, 12), R_("fence", 860, 560, 440, 12)],
+    zones: [Z_("field", 390, 110, 260, 170), Z_("field", 700, 110, 260, 170), Z_("field", 1010, 110, 260, 170), Z_("field", 390, 610, 260, 170), Z_("field", 700, 610, 260, 170), Z_("field", 1010, 610, 260, 170), Z_("market", 1350, 360, 180, 150), Z_("water", 100, 560, 200, 160)] }),
+  tag: () => {
+    const o = [];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) o.push(R_("candy", 180 + i * 340 + (j % 2) * 60, 140 + j * 250, 180, 70));
+    [[110, 450], [1500, 450], [800, 60], [800, 840], [470, 460], [1130, 460]].forEach(([x, y]) => o.push(C_("lollipop", x, y, 24)));
+    return { objs: o, zones: [] };
+  }
+};
+const SOLID_ZONES = new Set(["water", "pool", "sea"]);
+const CIRC_HIT = { tree: 0.55, palm: 0.5, deadtree: 0.55, crystal: 0.8, grave: 0.9, umbrella: 0.45, hay: 0.9, lollipop: 0.7, volcano: 0.95 };
+function genMap(mode) {
+  const L = LAYOUT[mode](), m = { mode, objs: L.objs, zones: L.zones, team: mode === "ctf" || mode === "balloon" };
+  m.bases = m.team ? [L.zones.find(z => z.z === "base0"), L.zones.find(z => z.z === "base1")] : null;
+  m.shop = L.zones.find(z => z.z === "shop" || z.z === "market") || null;
+  m.islands = L.zones.filter(z => z.z === "island"); m.fields = L.zones.filter(z => z.z === "field");
+  return m;
+}
+const inRect = (z, x, y, pad = 0) => x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad;
+function blocked(m, x, y, r, proj) {
+  if (x < r || y < r || x > W - r || y > Hh - r) return true;
+  for (const o of m.objs) {
+    if (o.r != null) { const rr = o.r * (CIRC_HIT[o.t] || 0.8); if ((o.x - x) ** 2 + (o.y - y) ** 2 < (r + rr) ** 2) return true; }
+    else { const cx = Math.max(o.x, Math.min(x, o.x + o.w)), cy = Math.max(o.y, Math.min(y, o.y + o.h)); if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true; }
+  }
+  if (!proj) for (const z of m.zones) if (SOLID_ZONES.has(z.z)) { const cx = Math.max(z.x, Math.min(x, z.x + z.w)), cy = Math.max(z.y, Math.min(y, z.y + z.h)); if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true; }
+  return false;
+}
+function freeSpot(m, box, avoid) {
+  for (let i = 0; i < 600; i++) {
+    const b = box || { x: 40, y: 40, w: W - 80, h: Hh - 80 }, x = b.x + 26 + Math.random() * (b.w - 52), y = b.y + 26 + Math.random() * (b.h - 52);
+    if (blocked(m, x, y, 24)) continue;
+    if (m.shop && inRect(m.shop, x, y, 10) && !box) continue;
+    if (avoid && avoid(x, y)) continue;
+    return { x, y };
+  }
+  return { x: W / 2, y: Hh / 2 + 200 };
+}
+
+/* ===================== 그림 파일 (제미나이) ===================== */
+const ASSET = { maps: {}, chars: [] };
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+function chroma(img) {
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  let d; try { d = g.getImageData(0, 0, c.width, c.height); } catch { return img; }
+  const p = d.data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  const hasAlpha = p[3] < 250 || p[(c.width - 1) * 4 + 3] < 250 || p[p.length - 1] < 250;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], gg = p[i + 1], b = p[i + 2];
+    if (!hasAlpha) {
+      if (gg > 120 && gg > r * 1.35 && gg > b * 1.35) p[i + 3] = 0;
+      else if (gg > r * 1.25 && gg > b * 1.25 && gg > 100) { p[i + 3] = 140; p[i + 1] = Math.min(gg, (r + b) / 2 + 20); }
+    }
+    if (p[i + 3] > 0) { const k = i / 4, x = k % c.width, y = (k / c.width) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  g.putImageData(d, 0, 0);
+  if (x1 <= x0) return c;
+  const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(c, -x0, -y0); return o;
+}
+const assetsReady = (async () => {
+  await Promise.all([
+    ...MODE_KEYS.map(async k => { const i = await loadImg(`${ASSET_PATH}maps/${k}.jpg`) || await loadImg(`${ASSET_PATH}maps/${k}.png`); if (i) ASSET.maps[k] = i; }),
+    ...AVATARS.map(async (_, n) => { const i = await loadImg(`${ASSET_PATH}chars/c${n + 1}.png`); if (i) ASSET.chars[n] = chroma(i); })
+  ]);
+  renderAvatarPicker();
+})();
+const avHTML = (n, size = 48) => ASSET.chars[n] ? `<img src="${ASSET.chars[n].toDataURL ? ASSET.chars[n].toDataURL() : ASSET.chars[n].src}" style="max-height:${size}px">` : AVATARS[n] || "🙂";
+
+/* 기본 그림 (제미나이 그림이 없을 때) */
+function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function emo(g, e, x, y, size) { g.save(); g.fillStyle = "#000"; g.globalAlpha = 1; g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, x, y); g.restore(); }
+function renderBg(m) {
+  const c = document.createElement("canvas"); c.width = W; c.height = Hh; const g = c.getContext("2d"), th = THEME[m.mode];
+  g.fillStyle = th.g1; g.fillRect(0, 0, W, Hh); g.fillStyle = th.g2;
+  for (let x = 0; x < W; x += 80) for (let y = 0; y < Hh; y += 80) if ((x / 80 + y / 80) % 2 === 0) g.fillRect(x, y, 80, 80);
+  let sd = 7; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  g.fillStyle = th.dot; for (let i = 0; i < 200; i++) { g.globalAlpha = .5; g.beginPath(); g.arc(R() * W, R() * Hh, 2 + R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
+  if (m.mode === "tag") { for (let i = 0; i < 60; i++) emo(g, ["🍬", "🍩", "🧁", "🍪"][i % 4], R() * W, R() * Hh, 16); }
+  if (m.mode === "lava") { g.strokeStyle = "#ff6a0044"; g.lineWidth = 6; for (let i = 0; i < 18; i++) { g.beginPath(); let x = R() * W, y = R() * Hh; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (R() - .5) * 160; y += (R() - .5) * 160; g.lineTo(x, y); } g.stroke(); } }
+  if (m.team) { g.fillStyle = TEAM[0].c + "1c"; g.fillRect(0, 0, W / 2, Hh); g.fillStyle = TEAM[1].c + "1c"; g.fillRect(W / 2, 0, W / 2, Hh); if (m.mode === "balloon") { g.setLineDash([20, 14]); g.strokeStyle = "#ffffffcc"; g.lineWidth = 6; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, Hh); g.stroke(); g.setLineDash([]); } }
+  m.zones.forEach(z => {
+    if (z.z === "water" || z.z === "pool" || z.z === "sea") {
+      if (z.z !== "sea") { g.fillStyle = z.z === "pool" ? "#ffffff" : "#e8d39a"; rr(g, z.x - 12, z.y - 12, z.w + 24, z.h + 24, 34); g.fill(); }
+      g.fillStyle = z.z === "pool" ? "#4fd1f0" : z.z === "sea" ? "#2e8fd8" : "#3aa0e8"; rr(g, z.x, z.y, z.w, z.h, z.z === "sea" ? 0 : 28); g.fill();
+      g.strokeStyle = "#ffffff66"; g.lineWidth = 3; for (let i = 0; i < 4; i++) { const yy = z.y + 20 + i * (z.h - 40) / 3; g.beginPath(); g.moveTo(z.x + 30, yy); g.quadraticCurveTo(z.x + z.w / 2, yy - 8, z.x + z.w - 30, yy); g.stroke(); }
+      if (z.z === "pool") emo(g, "🛟", z.x + z.w / 2, z.y + z.h / 2, 34);
+    }
+    if (z.z === "base0" || z.z === "base1") { const t = z.z === "base0" ? 0 : 1; g.fillStyle = TEAM[t].c + "55"; rr(g, z.x, z.y, z.w, z.h, 20); g.fill(); g.strokeStyle = TEAM[t].c; g.lineWidth = 6; g.setLineDash([16, 10]); rr(g, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 18); g.stroke(); g.setLineDash([]); if (m.mode === "ctf") emo(g, "🏰", z.x + z.w / 2, z.y + 60, 60); }
+    if (z.z === "island") { g.fillStyle = "#00000040"; rr(g, z.x + 6, z.y + 10, z.w, z.h, 40); g.fill(); g.fillStyle = "#b9a58a"; rr(g, z.x, z.y, z.w, z.h, 40); g.fill(); g.fillStyle = "#d6c4a6"; rr(g, z.x + 14, z.y + 12, z.w - 28, z.h - 40, 30); g.fill(); emo(g, "🪨", z.x + 30, z.y + z.h - 28, 26); }
+    if (z.z === "field") { g.fillStyle = "#8b5a2b"; rr(g, z.x, z.y, z.w, z.h, 14); g.fill(); g.strokeStyle = "#6e4420"; g.lineWidth = 5; for (let y = z.y + 22; y < z.y + z.h; y += 30) { g.beginPath(); g.moveTo(z.x + 12, y); g.lineTo(z.x + z.w - 12, y); g.stroke(); } }
+    if (z.z === "shop" || z.z === "market") { g.fillStyle = "#c98b4a"; rr(g, z.x, z.y, z.w, z.h, 16); g.fill(); g.fillStyle = "#ff6b6b"; g.fillRect(z.x, z.y, z.w, 28); g.fillStyle = "#fff"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.z === "shop" ? "상점" : "시장", z.x + z.w / 2, z.y + 15); emo(g, z.z === "shop" ? "🏪" : "🧺", z.x + z.w / 2, z.y + z.h / 2 + 14, 54); }
+    if (z.z === "graveyard") { g.fillStyle = "#3d4637"; rr(g, z.x, z.y, z.w, z.h, 24); g.fill(); g.strokeStyle = "#2a3026"; g.lineWidth = 6; rr(g, z.x, z.y, z.w, z.h, 24); g.stroke(); emo(g, "🌕", z.x + z.w - 24, z.y + 24, 26); }
+  });
+  if (m.mode === "ctf") { g.fillStyle = "#a0703f"; [[120, 220], [380, 520], [680, 780]].forEach(([a, b]) => { g.fillRect(760, a, 80, b - a); g.strokeStyle = "#7a4f28"; g.lineWidth = 3; for (let y = a + 10; y < b; y += 16) { g.beginPath(); g.moveTo(760, y); g.lineTo(840, y); g.stroke(); } }); }
+  const sorted = [...m.objs].sort((a, b) => (a.y + (a.h || 0)) - (b.y + (b.h || 0)));
+  sorted.forEach(o => {
+    const t = o.t;
+    if (o.r != null) {
+      g.fillStyle = "#00000030"; g.beginPath(); g.ellipse(o.x, o.y + o.r * .8, o.r * .9, o.r * .35, 0, 0, 7); g.fill();
+      const E = { tree: "🌳", palm: "🌴", deadtree: "🌲", crystal: "💎", grave: "🪦", umbrella: "⛱️", hay: "🌾", lollipop: "🍭", volcano: "🌋" }[t];
+      emo(g, E, o.x, o.y, o.r * (t === "volcano" ? 2.2 : 2.1));
+      if (t === "deadtree") { g.fillStyle = "#55634c88"; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); }
+      return;
+    }
+    g.fillStyle = "#00000033"; rr(g, o.x + 4, o.y + 8, o.w, o.h, 12); g.fill();
+    const col = { rock: m.mode === "gems" ? ["#6d5e93", "#8a7bb3"] : ["#9aa0a8", "#b8bec6"], castle: ["#8d8d99", "#a9a9b6"], stonewall: ["#7d8578", "#9aa294"], house: ["#7a5a43", "#946d52"], fence: ["#9c6b3c", "#b8834f"], slide: ["#ff7aa2", "#ffd166"], barn: ["#c0392b", "#e05a47"], candy: ["#ff7ab6", "#ffffff"] }[t] || ["#999", "#bbb"];
+    g.fillStyle = col[0]; rr(g, o.x, o.y, o.w, o.h, t === "fence" ? 4 : 14); g.fill();
+    if (t === "candy") { g.save(); rr(g, o.x, o.y, o.w, o.h, 14); g.clip(); g.fillStyle = col[1]; for (let x = o.x - o.h; x < o.x + o.w; x += 28) { g.beginPath(); g.moveTo(x, o.y + o.h); g.lineTo(x + 14, o.y + o.h); g.lineTo(x + 14 + o.h, o.y); g.lineTo(x + o.h, o.y); g.fill(); } g.restore(); }
+    else if (t === "castle") { g.fillStyle = col[1]; for (let x = o.x + 6; x < o.x + o.w - 10; x += 30) g.fillRect(x, o.y - 10, 18, 14); }
+    else if (t === "house") { g.fillStyle = "#4a3a6b"; g.beginPath(); g.moveTo(o.x - 10, o.y + 30); g.lineTo(o.x + o.w / 2, o.y - 26); g.lineTo(o.x + o.w + 10, o.y + 30); g.fill(); emo(g, "🕸️", o.x + 24, o.y + 50, 22); g.fillStyle = "#ffd16688"; g.fillRect(o.x + o.w / 2 - 14, o.y + 50, 28, 24); }
+    else if (t === "barn") { g.fillStyle = "#fff"; g.font = "bold 22px sans-serif"; g.textAlign = "center"; g.fillText("헛간", o.x + o.w / 2, o.y + o.h / 2); g.strokeStyle = "#fff"; g.lineWidth = 4; g.strokeRect(o.x + o.w / 2 - 30, o.y + o.h - 60, 60, 60); }
+    else if (t !== "fence") { g.fillStyle = col[1]; rr(g, o.x + 6, o.y + 5, o.w - 16, o.h / 2.4, 10); g.fill(); }
+    if (t === "rock" && m.mode === "gems") emo(g, "✨", o.x + o.w - 14, o.y + 10, 16);
+  });
+  return c;
+}
+/* 제미나이용 설계도 */
+function renderGuide(m) {
+  const c = document.createElement("canvas"); c.width = W; c.height = Hh; const g = c.getContext("2d");
+  g.fillStyle = "#e9e9e9"; g.fillRect(0, 0, W, Hh); g.strokeStyle = "#d4d4d4"; g.lineWidth = 1;
+  for (let x = 0; x <= W; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); } for (let y = 0; y <= Hh; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const ZC = { water: "#4aa3ff", pool: "#6fe0ff", sea: "#1f6fd1", base0: "#ff8a9e", base1: "#8ab8ff", island: "#b08d5a", field: "#9a6a3a", shop: "#ffd23f", market: "#ffd23f", graveyard: "#6b7a5e" };
+  const ZL = { water: "호수 WATER", pool: "수영장 POOL", sea: "바다 SEA", base0: "빨강 기지 RED BASE", base1: "파랑 기지 BLUE BASE", island: "돌섬 SAFE ISLAND", field: "밭 FIELD", shop: "상점 SHOP", market: "시장 MARKET", graveyard: "공동묘지 GRAVEYARD" };
+  g.textAlign = "center"; g.textBaseline = "middle";
+  m.zones.forEach(z => { g.fillStyle = ZC[z.z]; g.fillRect(z.x, z.y, z.w, z.h); g.fillStyle = "#000"; g.font = "bold 20px sans-serif"; g.fillText(ZL[z.z], z.x + z.w / 2, z.y + z.h / 2); });
+  if (m.mode === "ctf") { g.fillStyle = "#c8a070"; [[120, 220], [380, 520], [680, 780]].forEach(([a, b]) => { g.fillRect(770, a, 60, b - a); g.fillStyle = "#000"; g.font = "bold 14px sans-serif"; g.fillText("다리", 800, (a + b) / 2); g.fillStyle = "#c8a070"; }); }
+  if (m.mode === "balloon") { g.strokeStyle = "#999"; g.setLineDash([16, 12]); g.lineWidth = 4; g.beginPath(); g.moveTo(800, 0); g.lineTo(800, Hh); g.stroke(); g.setLineDash([]); }
+  const OL = { rock: "바위", crystal: "수정", tree: "나무", palm: "야자수", deadtree: "죽은나무", grave: "묘비", umbrella: "파라솔", hay: "건초", lollipop: "막대사탕", volcano: "화산", castle: "성벽", house: "집", fence: "울타리", slide: "미끄럼틀", barn: "헛간", candy: "사탕벽" };
+  m.objs.forEach(o => {
+    g.fillStyle = "#4b4b55";
+    if (o.r != null) { g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); } else g.fillRect(o.x, o.y, o.w, o.h);
+    g.fillStyle = "#fff"; g.font = "bold 13px sans-serif"; g.fillText(OL[o.t] || o.t, o.r != null ? o.x : o.x + o.w / 2, o.r != null ? o.y : o.y + o.h / 2);
+  });
+  return c;
+}
+
+/* 물풍선 */
+const B_SPEED = 380, B_LIFE = 1100;
+function ballPos(m, b, now) {
+  const age = now - b.t; if (age < 0 || age > B_LIFE) return null;
+  const d = B_SPEED * age / 1000;
+  for (let s = 20; s < d; s += 10) if (blocked(m, b.x + b.vx * s, b.y + b.vy * s, 4, true)) return null;
+  return { x: b.x + b.vx * d, y: b.y + b.vy * d };
+}
+function wavePhase(w, now) { if (!w) return "calm"; if (now < w.warn) return "calm"; if (now < w.hit) return "warn"; if (now < w.end) return "lava"; return "calm"; }
+
+/* 월드 그리기 */
+function drawWorld(ctx, bg, m, cam, st) {
+  ctx.save(); ctx.scale(cam.s, cam.s); ctx.translate(-cam.x, -cam.y);
+  const img = ASSET.maps[m.mode]; ctx.drawImage(img || bg, 0, 0, W, Hh);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const now = st.now, t = Date.now() / 1000;
+  // 용암
+  if (m.mode === "lava") {
+    const ph = wavePhase(st.wave, now);
+    if (ph === "lava" || ph === "warn") {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Hh); m.islands.forEach(z => ctx.rect(z.x, z.y, z.w, z.h));
+      ctx.fillStyle = ph === "lava" ? `rgba(255,${70 + Math.sin(t * 6) * 30},0,0.72)` : `rgba(255,80,0,${0.12 + Math.abs(Math.sin(t * 6)) * 0.18})`; ctx.fill("evenodd"); ctx.restore();
+      m.islands.forEach(z => { ctx.strokeStyle = ph === "warn" ? "#fff" : "#ffe066"; ctx.lineWidth = 5; ctx.setLineDash([12, 8]); ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.setLineDash([]); });
+    }
+  }
+  // 줍는 물건
+  toArr(st.items).forEach(g => { const L = PICKUPS[m.mode]; if (!L) return; const bob = Math.sin(t * 3 + g.x) * 3; ctx.fillStyle = "#ffffff55"; ctx.beginPath(); ctx.arc(g.x, g.y + bob, 16, 0, 7); ctx.fill(); emo(ctx, L[g.k].e, g.x, g.y + bob, 28); });
+  // 농작물
+  toArr(st.crops).forEach(c => { const GR = c.g || GROW, age = now - c.t, ripe = age >= GR; if (ripe) { ctx.fillStyle = "#fff6"; ctx.beginPath(); ctx.arc(c.x, c.y, 20, 0, 7); ctx.fill(); } emo(ctx, ripe ? SEEDS[c.k].e : "🌱", c.x, c.y + (ripe ? Math.sin(t * 4) * 2 : 0), ripe ? 30 : 14 + 14 * Math.min(1, age / GR)); if (c.o === st.myId && ripe) emo(ctx, "✨", c.x + 16, c.y - 16, 14); });
+  // 깃발
+  if (m.mode === "ctf") [0, 1].forEach(i => { if (st.flags && st.flags[i]) return; const b = m.bases[i]; const fx = b.x + b.w / 2, fy = b.y + b.h / 2 + 20; ctx.fillStyle = TEAM[i].c; ctx.beginPath(); ctx.arc(fx, fy + 16, 24, 0, 7); ctx.fill(); emo(ctx, i === 0 ? "🚩" : "🏳️", fx, fy, 46); });
+  // 물풍선
+  st.players.forEach(p => (p.b || []).forEach(b => {
+    if (POPPED.has(b.id)) return; const q = ballPos(m, b, now); if (!q) return;
+    const k = Math.min(1, (now - b.t) / B_LIFE), lift = Math.sin(k * Math.PI) * 26, r = b.r || 10, wob = 1 + Math.sin(t * 20 + q.x) * .08;
+    ctx.fillStyle = "#00000030"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 6, r * .9, r * .4, 0, 0, 7); ctx.fill();
+    const col = m.team && p.team >= 0 ? (p.team === 0 ? "#ff7a93" : "#4fc3f7") : "#4fc3f7";
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(q.x, q.y - lift, r * wob, r / wob, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ffffffaa"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x - r * .35, q.y - lift - r * .35, r * .3, 0, 7); ctx.fill();
+  }));
+  // 캐릭터
+  st.players.slice().sort((a, b) => a.y - b.y).forEach(p => {
+    if (p.x == null) return;
+    const blink = p.i && Math.floor(Date.now() / 120) % 2, spr = ASSET.chars[p.av], bounce = p.mv ? Math.abs(Math.sin(t * 12)) * 3 : 0;
+    ctx.globalAlpha = blink ? 0.45 : 1;
+    const ring = p.z && m.mode === "tag" ? "#ff2d55" : p.z ? "#5ccf7a" : (m.team && p.team >= 0 ? TEAM[p.team].c : p.me ? "#ffc83d" : "#ffffff");
+    ctx.fillStyle = "#00000040"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, 20, 8, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = ring; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, 22, 9, 0, 0, 7); ctx.stroke();
+    if (spr) { const h = 66, w = h * spr.width / spr.height; ctx.drawImage(spr, p.x - w / 2, p.y + 22 - h - bounce, w, h); if (p.z && m.mode === "zombie") { ctx.globalAlpha = .35 * (blink ? .45 : 1); ctx.fillStyle = "#4caf50"; ctx.beginPath(); ctx.arc(p.x, p.y - 8 - bounce, 24, 0, 7); ctx.fill(); ctx.globalAlpha = blink ? .45 : 1; } }
+    else { ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(p.x, p.y - bounce, 21, 0, 7); ctx.fill(); ctx.lineWidth = p.me ? 4 : 3; ctx.strokeStyle = p.me ? "#ffc83d" : "#1a1a3a"; ctx.stroke(); emo(ctx, AVATARS[p.av] || "🙂", p.x, p.y + 1 - bounce, 28); }
+    if (p.z) emo(ctx, m.mode === "tag" ? "🍭" : "🧟", p.x + 20, p.y - 34, 22);
+    if (p.s) emo(ctx, m.mode === "lava" ? "🔥" : "💦", p.x - 20, p.y - 30, 22);
+    if (p.c) emo(ctx, p.team === 0 ? "🏳️" : "🚩", p.x + 22, p.y - 36, 28);
+    if (p.f) emo(ctx, "🎣", p.x - 22, p.y - 26, 22);
+    ctx.globalAlpha = 1;
+    const label = (p.z && m.mode === "tag" ? "술래 " : "") + (p.name || "");
+    ctx.font = "bold 14px Pretendard,sans-serif"; ctx.lineWidth = 4; ctx.strokeStyle = "#000b"; ctx.strokeText(label, p.x, p.y - 48); ctx.fillStyle = p.me ? "#ffe066" : "#fff"; ctx.fillText(label, p.x, p.y - 48);
+  });
+  const nowMs = performance.now(); FX.draw(ctx, Math.min(.05, (nowMs - (FX.last || nowMs)) / 1000)); FX.last = nowMs;
+  ctx.restore();
+}
+
+/* 명중 알림 */
+const FEED = { seen: new Set() };
+function handleFeed(v, boxId, myId) {
+  const now = DB.now();
+  toArr(v).forEach(f => {
+    if (FEED.seen.has(f.id)) return; FEED.seen.add(f.id); if (now - f.t > 6000) return;
+    if (f.k === "msg") {
+      if (f.o !== myId) { FX.sparkle(f.x, f.y, f.c || "#ffe066"); if (f.e) FX.text(f.x, f.y, f.e, f.c || "#ffe066"); SND.play(myId ? (f.s2 || "pop") : (f.s || "coin")); }
+      if (!myId && f.big) bigMsg("hbig", f.big, f.c || "#ffe066");
+      const box = $(boxId); if (!box) return; const d = document.createElement("div"); d.textContent = f.txt; box.prepend(d); while (box.children.length > 4) box.lastChild.remove(); setTimeout(() => d.remove(), 5000); return;
+    }
+    POPPED.add(f.bid); FX.splash(f.x, f.y); FX.text(f.x, f.y, "💦", "#4fc3f7");
+    if (f.a === myId) { SND.play("hit"); FX.text(f.x, f.y - 20, "+1 명중!", "#ffe066"); }
+    else if (f.v !== myId) SND.play(myId ? "pop" : "splash");
+    const box = $(boxId); if (!box) return;
+    const d = document.createElement("div");
+    d.innerHTML = `<span style="color:${TEAM[f.at] ? TEAM[f.at].c : "#fff"}">${esc(f.an)}</span> 💦➜ <span style="color:${TEAM[1 - f.at] ? TEAM[1 - f.at].c : "#fff"}">${esc(f.vn)}</span>`;
+    box.prepend(d); while (box.children.length > 4) box.lastChild.remove(); setTimeout(() => d.remove(), 5000);
+  });
+}
+
+/* 순위 */
+function sortP(mode, arr) {
+  if (mode === "zombie") return arr.sort((a, b) => ((b.role === "human") - (a.role === "human")) || (b.score || 0) - (a.score || 0));
+  return arr.sort((a, b) => (b.score || 0) - (a.score || 0));
+}
+function scoreTxt(mode, p) {
+  const tm = (TEAM[p.team] || TEAM[0]).n.split(" ")[0];
+  switch (mode) {
+    case "gems": return `💎 ${p.score || 0}점`;
+    case "ctf": return `${tm} 🏅${p.score || 0}점`;
+    case "zombie": return p.role === "zombie" ? `🧟 좀비 · 감염 ${Math.round((p.score || 0) / 10)}명` : `🧑 생존 ${p.score || 0}초`;
+    case "balloon": return `${tm} 💦 ${p.score || 0}명 명중`;
+    case "tag": return (p.role === "it" ? "🍭 술래 · " : "🏃 ") + `${p.score || 0}점`;
+    default: return `🪙 ${fmt(p.score)}`;
+  }
+}
+function boardHTML(mode, ps, myId) {
+  return sortP(mode, toArr(ps)).map((p, i) => `<div class="lbrow" style="${p.id === myId ? "outline:3px solid var(--gold)" : ""}${mode === "zombie" && p.role === "zombie" ? ";opacity:.6" : ""}"><div class="rk">${i + 1}</div><div style="font-size:22px;width:32px;text-align:center">${avHTML(p.av, 28)}</div><div class="nm">${esc(p.name)}</div><div class="mn">${scoreTxt(mode, p)}</div></div>`).join("");
+}
+const teamSum = ps => [0, 1].map(t => toArr(ps).filter(p => p.team === t).reduce((s, p) => s + (p.score || 0), 0));
+const capCount = caps => [0, 1].map(t => Object.values(caps || {}).filter(v => v === t).length);
+function renderResult(g, myId) {
+  const mode = g.mode, ps = g.players || {};
+  SND.stopBgm(); SND.play("fanfare");
+  $("resMsg").textContent = g.result || "";
+  $("finalBoard").innerHTML = boardHTML(mode, ps, myId);
+  const arr = sortP(mode, toArr(ps)), top = [arr[1], arr[0], arr[2]], cls = ["p2", "p1", "p3"], md = ["🥈", "🥇", "🥉"];
+  $("podium").innerHTML = top.map((p, i) => p ? `<div class="pod ${cls[i]}"><div style="font-size:30px">${md[i]}</div><div style="font-size:34px">${avHTML(p.av, 54)}</div><div style="font-size:18px">${esc(p.name)}</div><div style="font-size:12px;padding:0 4px">${scoreTxt(mode, p)}</div></div>` : "").join("");
+  const r = arr.findIndex(p => p.id === myId);
+  $("myResult").textContent = myId && r >= 0 ? ((mode === "ctf" || mode === "balloon") ? `우리 팀: ${TEAM[ps[myId].team || 0].n} · ` : "") + `내 순위 ${r + 1}위 / ${arr.length}명` : "";
+  show("sResult");
+}
+
+/* ===================== 선생님 ===================== */
+const SAMPLE = { id: "sample", title: "샘플 · SW 기초 상식", questions: [
+  ["컴퓨터의 두뇌 역할을 하는 장치는?", "CPU", "모니터", "키보드", "스피커"], ["명령을 순서대로 실행하는 구조는?", "순차", "반복", "선택", "변수"],
+  ["같은 동작을 여러 번 되풀이하는 구조는?", "반복", "순차", "선택", "함수"], ["값을 저장해 두는 이름 붙은 상자는?", "변수", "함수", "조건", "센서"],
+  ["0과 1만 사용하는 수 체계는?", "2진법", "10진법", "16진법", "8진법"], ["로봇이 주변을 감지할 때 쓰는 부품은?", "센서", "모터", "배터리", "바퀴"],
+  ["인공지능의 영어 약자는?", "AI", "IT", "VR", "OS"], ["블록을 끼워 만드는 코딩은?", "블록 코딩", "텍스트 코딩", "기계어", "어셈블리"],
+  ["조건에 따라 다른 명령을 실행하는 구조는?", "선택", "순차", "반복", "출력"], ["웹페이지를 보는 프로그램은?", "웹 브라우저", "워드프로세서", "백신", "탐색기"],
+  ["프로그램의 오류를 부르는 말은?", "버그", "패치", "픽셀", "캐시"], ["1바이트는 몇 비트일까요?", "8비트", "2비트", "4비트", "16비트"]
+].map(([q, a, ...w]) => ({ q, a, w })) };
+
+const H = {
+  kits: [], cur: null, mode: "gems", code: null, g: null, meta: {}, pos: {}, items: {}, flags: {}, caps: {}, crops: {}, wave: null,
+  loadKits() { try { this.kits = JSON.parse(localStorage.getItem("coinquiz_kits")) || []; } catch { this.kits = []; } if (!this.kits.find(k => k.id === "sample")) this.kits.unshift(SAMPLE); },
+  saveKits() { localStorage.setItem("coinquiz_kits", JSON.stringify(this.kits.filter(k => k.id !== "sample"))); },
+  openKits() {
+    this.loadKits();
+    $("kitList").innerHTML = this.kits.map(k => `<div class="kit"><div><b style="font-size:18px">${esc(k.title)}</b><div class="small">문제 ${k.questions.length}개</div></div><div class="row"><button class="btn green" onclick="H.setup('${k.id}')">▶ 게임 열기</button><button class="btn gray" onclick="H.edit('${k.id}')">편집</button>${k.id !== "sample" ? `<button class="btn red" onclick="H.delKit('${k.id}')">삭제</button>` : ""}</div></div>`).join("");
+    show("sKits");
+  },
+  newKit() { this.cur = { id: uid(), title: "", questions: [] }; this.fillEdit(); },
+  edit(id) { const k = this.kits.find(k => k.id === id); this.cur = JSON.parse(JSON.stringify(k)); if (id === "sample") { this.cur.id = uid(); this.cur.title += " (사본)"; } this.fillEdit(); },
+  delKit(id) { if (!confirm("삭제할까요?")) return; this.kits = this.kits.filter(k => k.id !== id); this.saveKits(); this.openKits(); },
+  fillEdit() { $("kitTitle").value = this.cur.title; this.renderQ(); show("sEdit"); },
+  renderQ() { $("qCount").textContent = this.cur.questions.length; $("qList").innerHTML = this.cur.questions.map((x, i) => `<div class="qitem"><b>${i + 1}</b><div class="q">${esc(x.q)}<br><span class="a">✔ ${esc(x.a)}</span> <span class="small">✘ ${x.w.map(esc).join(", ")}</span></div><button class="btn red sm" onclick="H.delQ(${i})">삭제</button></div>`).join(""); },
+  addQ() { const q = $("eQ").value.trim(), a = $("eA").value.trim(), w = ["eW1", "eW2", "eW3"].map(i => $(i).value.trim()).filter(Boolean); if (!q || !a || !w.length) return toast("문제·정답·오답을 입력하세요"); this.cur.questions.push({ q, a, w }); ["eQ", "eA", "eW1", "eW2", "eW3"].forEach(i => $(i).value = ""); this.renderQ(); },
+  bulkAdd() { let n = 0; $("bulk").value.split("\n").forEach(l => { const p = (l.includes("\t") ? l.split("\t") : l.split("|")).map(s => s.trim()).filter(Boolean); if (p.length >= 3) { this.cur.questions.push({ q: p[0], a: p[1], w: p.slice(2, 5) }); n++; } }); $("bulk").value = ""; this.renderQ(); toast(n + "문제 추가"); },
+  delQ(i) { this.cur.questions.splice(i, 1); this.renderQ(); },
+  saveKit() { this.cur.title = $("kitTitle").value.trim() || "제목 없는 키트"; if (!this.cur.questions.length) return toast("문제를 넣어 주세요"); const i = this.kits.findIndex(k => k.id === this.cur.id); i >= 0 ? this.kits[i] = this.cur : this.kits.push(this.cur); this.saveKits(); this.openKits(); },
+  setup(id) {
+    this.cur = this.kits.find(k => k.id === id); $("setupTitle").textContent = "게임 모드 선택 · " + this.cur.title;
+    $("modeGrid").innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="mcard" id="mc_${k}" onclick="H.pick('${k}')"><div class="mi">${m.icon}</div><div class="mt">${m.name}</div><div class="mmap">🗺️ ${m.map}${ASSET.maps[k] ? " · 그림 ✅" : ""}</div><div class="md">${m.desc}</div><span class="mk">${m.kind}</span></button>`).join("");
+    const nm = MODE_KEYS.filter(k => ASSET.maps[k]).length, nc = ASSET.chars.filter(Boolean).length;
+    $("assetState").textContent = `제미나이 그림: 맵 ${nm}/8장 · 캐릭터 ${nc}/12개 (없으면 기본 그림 사용)`;
+    this.pick(this.mode); show("sSetup");
+  },
+  pick(k) { this.mode = k; document.querySelectorAll(".mcard").forEach(c => c.classList.toggle("on", c.id === "mc_" + k)); $("oCtf").style.display = k === "ctf" ? "flex" : "none"; },
+  downloadGuide() { const c = renderGuide(genMap(this.mode)), a = document.createElement("a"); a.download = `${this.mode}_설계도.png`; a.href = c.toDataURL("image/png"); a.click(); },
+  async host() {
+    SND.init();
+    let code; for (let i = 0; i < 10; i++) { code = String(Math.floor(100000 + Math.random() * 900000)); if (!(await DB.get("games/" + code + "/status"))) break; }
+    this.code = code;
+    this.g = { status: "lobby", mode: this.mode, minutes: +$("goalMin").value, ctfGoal: +$("ctfGoal").value, itemMode: $("itemMode").value, kitTitle: this.cur.title, questions: this.cur.questions, created: Date.now() };
+    await DB.set("games/" + code, this.g);
+    const m = MODES[this.mode], url = location.origin + location.pathname + "?code=" + code;
+    $("lobbyMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map} · ${this.cur.title}`; $("lobbyCode").textContent = code; $("joinUrl").textContent = location.host + location.pathname;
+    $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(url);
+    DB.on(`games/${code}/players`, ps => { this.meta = ps || {}; $("pCount").textContent = Object.keys(this.meta).length; $("lobbyPlayers").innerHTML = toArr(this.meta).map(p => `<div class="chip">${avHTML(p.av, 26)} ${esc(p.name)}</div>`).join(""); });
+    show("sLobby");
+  },
+  async start() {
+    const ids = Object.keys(this.meta); if (!ids.length) return toast("참가자가 없어요");
+    const g = this.g, now = DB.now(), upd = { status: "play", startAt: now + 4000, endAt: now + 4000 + g.minutes * 60000 }, sh = shuffle(ids);
+    if (g.mode === "ctf" || g.mode === "balloon") sh.forEach((id, i) => upd[`players/${id}/team`] = i % 2);
+    if (g.mode === "zombie" || g.mode === "tag") {
+      const n = ids.length > 1 ? Math.max(1, Math.round(ids.length * (g.mode === "zombie" ? 0.15 : 0.2))) : 0;
+      sh.forEach((id, i) => upd[`players/${id}/role`] = i < n ? (g.mode === "zombie" ? "zombie" : "it") : (g.mode === "zombie" ? "human" : "runner"));
+    }
+    if (g.mode === "ctf") { upd["flags/0"] = ""; upd["flags/1"] = ""; }
+    if (g.mode === "lava") { upd.wave = this.wave = { warn: now + 20000, hit: now + 25000, end: now + 29000 }; }
+    await DB.update("games/" + this.code, upd); Object.assign(g, upd);
+    this.map = genMap(g.mode); this.bg = renderBg(this.map);
+    if (PICKUPS[g.mode]) await this.refill();
+    const m = MODES[g.mode]; $("hMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map}`; $("hCode").textContent = this.code;
+    const c = `games/${this.code}`;
+    DB.on(c + "/pos", v => this.pos = v || {}); DB.on(c + "/items", v => this.items = v || {}); DB.on(c + "/flags", v => this.flags = v || {});
+    DB.on(c + "/caps", v => this.caps = v || {}); DB.on(c + "/crops", v => this.crops = v || {});
+    DB.on(c + "/feed", v => { this.feed = v || {}; handleFeed(v, "hfeed", null); });
+    this.cd = {}; SND.startBgm(["zombie", "lava"].includes(g.mode) ? "minor" : "major"); $("hmute").textContent = "🎵 배경음악 켜짐";
+    show("sHostGame"); this.resize(); window.addEventListener("resize", () => this.resize());
+    const loop = () => { if (this.g.status !== "play") return; this.draw(); requestAnimationFrame(loop); }; loop();
+    this.tick = setInterval(() => this.second(), 1000); this.second();
+  },
+  resize() { const c = $("hcanvas"), r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; },
+  draw() {
+    const c = $("hcanvas"), ctx = c.getContext("2d"), s = Math.min(c.width / W, c.height / Hh);
+    ctx.fillStyle = "#14123a"; ctx.fillRect(0, 0, c.width, c.height);
+    const ox = (c.width - W * s) / 2 / s, oy = (c.height - Hh * s) / 2 / s;
+    countdown("hbig", this.g.startAt, this.g.endAt, DB.now(), this.cd);
+    drawWorld(ctx, this.bg, this.map, { s, x: -ox, y: -oy }, { now: DB.now(), items: this.items, flags: this.flags, crops: this.crops, wave: this.wave, players: toArr(this.pos).map(p => { const mt = this.meta[p.id] || {}; return { ...p, name: mt.name, av: mt.av, team: p.t }; }) });
+    if (this.g.mode === "lava") { const ph = wavePhase(this.wave, DB.now()); if (ph === "warn" && (!this.sirenAt || Date.now() - this.sirenAt > 600)) { this.sirenAt = Date.now(); SND.play("siren"); } if (ph !== "calm") { ctx.fillStyle = "#000a"; ctx.fillRect(0, 0, c.width, 70 * (devicePixelRatio || 1)); ctx.fillStyle = "#fff"; ctx.font = `bold ${34 * (devicePixelRatio || 1)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ph === "warn" ? "⚠️ 화산 폭발! 돌섬으로 피하세요!" : "🌋 용암이 덮쳤어요!", c.width / 2, 35 * (devicePixelRatio || 1)); } }
+  },
+  async refill() {
+    const L = PICKUPS[this.g.mode], want = 12 + Object.keys(this.meta).length * 2, have = Object.keys(this.items || {}).length; if (have >= want) return;
+    const upd = {}, avoid = this.g.mode === "lava" ? (x, y) => this.map.islands.some(z => inRect(z, x, y, 10)) : null;
+    for (let i = have; i < Math.min(want, have + 6); i++) { const p = freeSpot(this.map, null, avoid), r = Math.random() * 100; let k = 0, acc = 0; for (let j = 0; j < L.length; j++) { acc += L[j].w; if (r < acc) { k = j; break; } } upd[uid()] = { x: Math.round(p.x), y: Math.round(p.y), k }; }
+    await DB.update(`games/${this.code}/items`, upd);
+  },
+  second() {
+    const g = this.g; if (g.status !== "play") return;
+    const now = DB.now(), left = g.endAt - now; $("hTimer").textContent = mmss(Math.min(left, g.endAt - g.startAt));
+    $("hBoard").innerHTML = boardHTML(g.mode, this.meta);
+    let info = "";
+    const box = (a, b) => `<div class="teamsc">${a}${b}</div>`, cell = (bg, v, l) => `<div style="background:${bg}">${v}<div style="font-size:12px">${l}</div></div>`;
+    if (g.mode === "ctf") { const c = capCount(this.caps); info = box(cell(TEAM[0].c, c[0], `${TEAM[0].n} 🚩/${g.ctfGoal}`), cell(TEAM[1].c, c[1], `${TEAM[1].n} 🚩/${g.ctfGoal}`)); if (c.some(x => x >= g.ctfGoal)) return this.end(`🚩 ${TEAM[c[0] >= g.ctfGoal ? 0 : 1].n} 승리!`); }
+    if (g.mode === "balloon") { const s = teamSum(this.meta); info = box(cell(TEAM[0].c, s[0], "🔴 명중"), cell(TEAM[1].c, s[1], "🔵 명중")); if (this.lastSum && (this.lastSum[0] !== s[0] || this.lastSum[1] !== s[1])) setTimeout(() => document.querySelectorAll("#hInfo .teamsc div").forEach((d, i) => { if (s[i] !== this.lastSum[i]) d.classList.add("bump"); }), 0); this.lastSum = s;
+    }
+    toArr(this.feed).forEach(f => { if (now - f.t > 10000) DB.remove(`games/${this.code}/feed/${f.id}`); });
+    if (g.mode === "zombie") { const a = toArr(this.meta), z = a.filter(p => p.role === "zombie").length; info = box(cell("#3a86ff", a.length - z, "🧑 인간"), cell("#2e9e5b", z, "🧟 좀비")); if (a.length > 1 && z === a.length) return this.end("🧟 좀비 승리! 모두 감염됐어요"); }
+    if (g.mode === "tag") { const a = toArr(this.meta), z = a.filter(p => p.role === "it").length; info = box(cell("#ff2d55", z, "🍭 술래"), cell("#3a86ff", a.length - z, "🏃 도망")); }
+    if (g.mode === "lava") { const ph = wavePhase(this.wave, now); info = `<div class="teamsc">${cell(ph === "calm" ? "#2e9e5b" : "#ff5722", ph === "calm" ? mmss(this.wave.warn - now) : ph === "warn" ? "⚠️" : "🌋", ph === "calm" ? "다음 폭발까지" : ph === "warn" ? "폭발 경고!" : "용암 덮침")}</div>`;
+      if (now > this.wave.end) { const gap = 16000 + Math.random() * 10000; this.wave = { warn: now + gap, hit: now + gap + 5000, end: now + gap + 9000 }; DB.set(`games/${this.code}/wave`, this.wave); } }
+    if (PICKUPS[g.mode]) this.refill();
+    $("hInfo").innerHTML = info;
+    if (left <= 0) this.timeUp();
+  },
+  timeUp() {
+    const g = this.g;
+    if (g.mode === "ctf") { const c = capCount(this.caps); return this.end(c[0] === c[1] ? "⏰ 무승부!" : `🚩 ${TEAM[c[0] > c[1] ? 0 : 1].n} 승리! (${c[0]}:${c[1]})`); }
+    if (g.mode === "balloon") { const s = teamSum(this.meta); return this.end(s[0] === s[1] ? "⏰ 무승부!" : `💦 ${TEAM[s[0] > s[1] ? 0 : 1].n} 승리! (${s[0]}:${s[1]})`); }
+    if (g.mode === "zombie") return this.end(`🧑 인간 승리! ${toArr(this.meta).filter(p => p.role === "human").length}명 생존`);
+    this.end("⏰ 시간 종료!");
+  },
+  async end(msg) {
+    if (this.g.status === "end") return; this.g.status = "end"; clearInterval(this.tick);
+    this.g.result = msg || "게임 종료";
+    await DB.update("games/" + this.code, { status: "end", result: this.g.result });
+    const g = await DB.get("games/" + this.code); renderResult(g || { ...this.g, players: this.meta });
+    setTimeout(() => DB.remove("games/" + this.code), 10 * 60000);
+  },
+  async cancel() { if (!confirm("취소할까요?")) return; await DB.remove("games/" + this.code); this.openKits(); }
+};
+
+/* ===================== 학생 ===================== */
+let pickedAv = Math.floor(Math.random() * AVATARS.length);
+function renderAvatarPicker() { $("avatars").innerHTML = AVATARS.map((a, i) => `<button class="av ${i === pickedAv ? "on" : ""}" onclick="pickAv(this,${i})">${avHTML(i, 46)}</button>`).join(""); }
+function pickAv(el, i) { pickedAv = i; document.querySelectorAll(".av").forEach(b => b.classList.remove("on")); el.classList.add("on"); }
+renderAvatarPicker();
+
+const P = {
+  S: null, g: null, map: null, bg: null, pos: {}, meta: {}, items: {}, flags: {}, caps: {}, crops: {}, wave: null, rp: {}, keys: {}, joy: null, quizOn: false, qi: [], seen: new Set(), hits: new Set(), taken: new Set(),
+  async join() {
+    const code = $("joinCode").value.trim(), name = $("joinName").value.trim();
+    if (!/^\d{6}$/.test(code)) return toast("6자리 코드를 입력하세요"); if (!name) return toast("닉네임을 입력하세요");
+    SND.init();
+    const g = await DB.get("games/" + code); if (!g) return toast("게임을 찾을 수 없어요"); if (g.status === "end") return toast("끝난 게임이에요");
+    if (Object.values(g.players || {}).some(p => p.name === name)) return toast("이미 있는 닉네임이에요");
+    this.code = code; this.id = uid(); this.g = g;
+    let team = -1, role = g.mode === "zombie" ? "human" : g.mode === "tag" ? "runner" : "";
+    if (g.status === "play") { if (g.mode === "ctf" || g.mode === "balloon") { const c = [0, 1].map(t => toArr(g.players).filter(p => p.team === t).length); team = c[0] <= c[1] ? 0 : 1; } if (g.mode === "zombie") role = "zombie"; }
+    await DB.set(`games/${code}/players/${this.id}`, { name, av: pickedAv, team, role, score: 0 });
+    DB.onDisconnectRemove(`games/${code}/pos/${this.id}`);
+    const m = MODES[g.mode]; $("waitAv").innerHTML = avHTML(pickedAv, 90); $("waitName").textContent = name; $("waitMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map}`; $("waitDesc").textContent = m.desc;
+    this.name = name; show("sWait");
+    DB.on(`games/${code}/status`, st => this.onStatus(st));
+  },
+  async onStatus(st) {
+    if (!st) { if (!this.ended) { toast("선생님이 게임을 닫았어요"); setTimeout(() => location.href = location.pathname, 1500); } return; }
+    if (st === "play" && !this.started) { this.started = true; this.g = await DB.get("games/" + this.code); this.begin(); }
+    if (st === "end") { this.ended = true; this.running = false; $("quiz").classList.remove("on"); $("panel").classList.remove("on"); const g = await DB.get("games/" + this.code); if (g) renderResult(g, this.id); }
+  },
+  begin() {
+    const g = this.g, me = g.players[this.id] || {};
+    this.map = genMap(g.mode); this.bg = renderBg(this.map);
+    const team = me.team ?? -1;
+    this.S = { x: 0, y: 0, dir: team === 1 ? Math.PI : 0, energy: 60, score: 0, streak: 0, team, role: me.role || "", stunUntil: 0, invUntil: 0, carry: false,
+      bag: [], rod: 0, bagLv: 0, seed: 0, castUntil: 0, balloons: [], throwCd: 0, burned: 0, moving: false,
+      coins: 0, up: Object.fromEntries(Object.keys(UPG[g.mode] || {}).map(k => [k, 0])), shakeUntil: 0, dashUntil: 0, dashCd: 0, waveSeen: 0 };
+    this.cd = {};
+    this.spawn();
+    const c = `games/${this.code}`;
+    DB.on(c + "/pos", v => this.pos = v || {}); DB.on(c + "/players", v => this.meta = v || {});
+    if (PICKUPS[g.mode]) DB.on(c + "/items", v => this.items = v || {});
+    if (g.mode === "ctf") { DB.on(c + "/flags", v => this.flags = v || {}); DB.on(c + "/caps", v => this.caps = v || {}); }
+    if (g.mode === "farm") DB.on(c + "/crops", v => this.crops = v || {});
+    if (g.mode === "lava") DB.on(c + "/wave", v => this.wave = v);
+    DB.on(`${c}/kills/${this.id}`, k => this.onKill(k));
+    DB.on(c + "/feed", v => handleFeed(v, "pfeed", this.id)); $("hudCoin").style.display = "block";
+    $("hudName").innerHTML = `${esc(this.name)}` + (team >= 0 && this.map.team ? ` · ${TEAM[team].n}` : "");
+    show("sPlay"); this.setupInput(); this.resize(); window.addEventListener("resize", () => this.resize());
+    this.running = true; this.last = performance.now(); this.lastSend = 0; this.lastMeta = 0;
+    requestAnimationFrame(t => this.loop(t));
+    if (this.S.role === "zombie") toast("🧟 당신은 좀비예요! 인간을 잡으세요");
+    if (this.S.role === "it") toast("🍭 당신이 술래예요! 친구를 잡으세요");
+  },
+  spawn() {
+    const m = this.map, S = this.S, mode = this.g.mode; let p;
+    if (m.team) p = freeSpot(m, m.bases[S.team]);
+    else if (mode === "lava") p = freeSpot(m, m.islands[Math.floor(Math.random() * m.islands.length)]);
+    else if (mode === "zombie" && S.role === "zombie") p = freeSpot(m, { x: 662, y: 345, w: 275, h: 222 });
+    else if (mode === "zombie") p = freeSpot(m, null, (x, y) => Math.hypot(x - 800, y - 450) < 380);
+    else p = freeSpot(m);
+    S.x = p.x; S.y = p.y;
+  },
+  resize() { const c = $("game"), d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; },
+  setupInput() {
+    const map = { ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r" };
+    addEventListener("keydown", e => { if (map[e.code]) { this.keys[map[e.code]] = 1; e.preventDefault(); } if (e.code === "Space") { e.preventDefault(); this.action(); } if (e.code === "KeyQ" && !this.quizOn) this.openQuiz(); });
+    addEventListener("keyup", e => { if (map[e.code]) this.keys[map[e.code]] = 0; });
+    const cv = $("game"), joy = $("joy"), knob = $("joyK");
+    cv.addEventListener("pointerdown", e => { this.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; joy.style.display = "block"; joy.style.left = e.clientX - 60 + "px"; joy.style.top = e.clientY - 60 + "px"; knob.style.transform = ""; });
+    cv.addEventListener("pointermove", e => { const j = this.joy; if (!j || j.id !== e.pointerId) return; let dx = e.clientX - j.ox, dy = e.clientY - j.oy; const l = Math.hypot(dx, dy); if (l > 45) { dx *= 45 / l; dy *= 45 / l; } j.dx = dx / 45; j.dy = dy / 45; knob.style.transform = `translate(${dx}px,${dy}px)`; });
+    const up = e => { if (this.joy && this.joy.id === e.pointerId) { this.joy = null; joy.style.display = "none"; } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  },
+  loop(t) { if (!this.running) return; const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.update(dt); this.render(); requestAnimationFrame(tt => this.loop(tt)); },
+  update(dt) {
+    const S = this.S, m = this.map, now = DB.now(), mode = this.g.mode;
+    let vx = (this.keys.r || 0) - (this.keys.l || 0), vy = (this.keys.d || 0) - (this.keys.u || 0);
+    if (this.joy) { vx = this.joy.dx; vy = this.joy.dy; }
+    const l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }
+    if (this.quizOn || now < S.stunUntil || now < S.castUntil || now < this.g.startAt) vx = vy = 0;
+    S.moving = Math.hypot(vx, vy) > 0.1;
+    if (S.moving) {
+      S.dir = Math.atan2(vy, vx);
+      let sp = 175; if (S.role === "zombie" || S.role === "it") sp = 190; sp *= 1 + 0.12 * (S.up.shoe || 0); if (now < S.dashUntil) sp *= 2.6; if (S.energy <= 0) sp *= 0.3;
+      S.energy = Math.max(0, S.energy - dt * 2.5 * (1 - 0.22 * (S.up.eco || 0)) * Math.hypot(vx, vy));
+      const nx = S.x + vx * sp * dt, ny = S.y + vy * sp * dt;
+      if (!blocked(m, nx, S.y, 20)) S.x = nx; if (!blocked(m, S.x, ny, 20)) S.y = ny;
+    }
+    const k = Math.min(1, dt * 12);
+    toArr(this.pos).forEach(p => { if (p.id === this.id) return; const r = this.rp[p.id] || (this.rp[p.id] = { x: p.x, y: p.y }); r.x += (p.x - r.x) * k; r.y += (p.y - r.y) * k; });
+    this.modeLogic(now, dt);
+    const ms = performance.now();
+    if (ms - this.lastSend > (S.moving || S.balloons.length ? 120 : (this.g.mode === "balloon" ? 350 : 800))) { this.lastSend = ms; this.sendPos(now); }
+    if (ms - this.lastMeta > 1000) { this.lastMeta = ms; DB.update(`games/${this.code}/players/${this.id}`, { score: Math.floor(S.score), role: S.role, team: S.team }); }
+    this.hud(now);
+  },
+  sendPos(now) {
+    const S = this.S; S.balloons = S.balloons.filter(b => now - b.t < B_LIFE + 200);
+    const d = { x: Math.round(S.x), y: Math.round(S.y), t: S.team };
+    if (S.role === "zombie" || S.role === "it") d.z = 1; if (S.carry) d.c = 1; if (now < S.stunUntil) d.s = 1; if (now < S.invUntil) d.i = 1; if (now < S.castUntil) d.f = 1; if (S.moving) d.mv = 1;
+    if (S.balloons.length) d.b = S.balloons;
+    DB.set(`games/${this.code}/pos/${this.id}`, d);
+  },
+  others() { return toArr(this.pos).filter(p => p.id !== this.id).map(p => ({ ...p, ...(this.rp[p.id] || {}) })); },
+  post(txt, o = {}) { DB.set(`games/${this.code}/feed/${uid()}`, { k: "msg", txt, x: Math.round(o.x ?? this.S.x), y: Math.round(o.y ?? this.S.y), t: DB.now(), o: this.id, e: o.e || "", c: o.c || "", s: o.s || "", s2: o.s2 || "", big: o.big || "" }); },
+  hurt(color, ms, sound = "hurt") { this.S.shakeUntil = DB.now() + 450; flash(color, ms); SND.play(sound); if (navigator.vibrate) navigator.vibrate(200); },
+  useShield(k) { const S = this.S; if (!S.up[k]) return false; S.up[k]--; S.invUntil = DB.now() + 2500; FX.rings.push({ x: S.x, y: S.y, t: 0, life: .6, r: 90, c: "#ffe066" }); SND.play("shield"); toast(`${UPG[this.g.mode][k].n.split(" ")[0]} 방패가 막아줬어요!`); return true; },
+  modeLogic(now, dt) {
+    const S = this.S, m = this.map, mode = this.g.mode, c = `games/${this.code}`;
+    if (now < this.g.startAt) return;
+    if (PICKUPS[mode]) { const rad = 30 + 30 * (S.up.mag || 0); toArr(this.items).forEach(g => { if (this.taken.has(g.id)) return; if (Math.hypot(g.x - S.x, g.y - S.y) < rad) { this.taken.add(g.id); DB.remove(`${c}/items/${g.id}`); const it = PICKUPS[mode][g.k], v = it.v + (S.up.appr || 0); S.score += v; FX.sparkle(g.x, g.y); FX.text(g.x, g.y, `+${v}`); SND.play("coin");
+      if (it.v >= 10) this.post(`${it.e} ${this.name}님이 ${mode === "gems" ? "왕관 보석" : "큰 보석"}을 찾았어요!`, { x: g.x, y: g.y, e: it.e }); } }); }
+    if (mode === "lava") {
+      const w = this.wave, ph = wavePhase(w, now);
+      if (ph === "warn" && (!this.sirenAt || now - this.sirenAt > 600)) { this.sirenAt = now; SND.play("siren"); }
+      if (ph === "lava" && S.burned !== w.hit && !m.islands.some(z => inRect(z, S.x, S.y))) {
+        S.burned = w.hit; const lost = Math.ceil(S.score * [0.5, 0.35, 0.2, 0.1][S.up.boots || 0]); S.score -= lost; this.spawn(); S.stunUntil = now + 1500; S.invUntil = now + 2500;
+        this.hurt("rgba(255,80,0,.6)", 1500); toast(`🔥 앗 뜨거워! 동전 ${lost}개를 잃었어요`); this.post(`🔥 ${this.name}님이 용암에 빠졌어요!`, { e: "🔥", c: "#ff7043" });
+      }
+      if (w && ph === "calm" && now > w.end && S.waveSeen !== w.hit) { S.waveSeen = w.hit; if (S.burned !== w.hit) { S.score += 3; FX.text(S.x, S.y, "생존 +3", "#2ecc71"); SND.play("correct"); toast("🎉 용암에서 살아남았어요! +3"); } }
+    }
+    if (mode === "ctf") {
+      const en = 1 - S.team, eb = m.bases[en], mb = m.bases[S.team], fl = this.flags || {};
+      if (S.carry && fl[en] !== this.id && now - S.carrySince > 2000) S.carry = false;
+      if (!S.carry && !fl[en] && now > S.invUntil && now - (S.dropAt || 0) > 1500 && Math.hypot(S.x - (eb.x + eb.w / 2), S.y - (eb.y + eb.h / 2 + 20)) < 50) {
+        S.carry = true; S.carrySince = now; DB.set(`${c}/flags/${en}`, this.id); S.score += 1; SND.play("flag"); FX.sparkle(S.x, S.y, TEAM[en].c); toast("🚩 깃발 획득! 우리 성으로 돌아가요!");
+        this.post(`🚩 ${this.name}님이 ${TEAM[en].n.split(" ")[1]} 깃발을 훔쳤어요!`, { e: "🚩", c: TEAM[S.team].c, s: "flag" }); }
+      if (S.carry && inRect(mb, S.x, S.y)) { S.carry = false; DB.set(`${c}/flags/${en}`, ""); DB.set(`${c}/caps/${uid()}`, S.team); S.score += 5; SND.play("fanfare"); FX.sparkle(S.x, S.y); FX.text(S.x, S.y, "점령 +5"); toast("🎉 깃발 점령 성공! +5");
+        this.post(`🏰 ${TEAM[S.team].n} ${this.name}님 깃발 점령!`, { e: "🏆", c: TEAM[S.team].c, s: "fanfare", big: "🚩 점령!" }); }
+      const inEnemy = S.team === 0 ? S.x > W / 2 : S.x < W / 2;
+      if (inEnemy && now > S.invUntil) {
+        const hit = this.others().find(p => p.t === en && (en === 0 ? p.x < W / 2 : p.x > W / 2) && Math.hypot(p.x - S.x, p.y - S.y) < 40);
+        if (hit && !this.useShield("guard")) {
+          if (S.carry) { S.carry = false; S.dropAt = now; DB.set(`${c}/flags/${en}`, ""); }
+          DB.set(`${c}/kills/${hit.id}/${uid()}`, 1); this.post(`🛡️ ${(this.meta[hit.id] || {}).name || ""}님이 ${this.name}님을 잡았어요!`, { e: "😵" });
+          this.hurt("rgba(255,77,109,.5)", 700); this.spawn(); S.invUntil = now + 2500; toast("😵 잡혔어요! 우리 성으로 돌아왔어요"); }
+      }
+    }
+    if (mode === "zombie" && S.role === "human") {
+      S.score += dt;
+      const z = now > S.invUntil && this.others().find(p => p.z && Math.hypot(p.x - S.x, p.y - S.y) < 38);
+      if (z && !this.useShield("garlic")) { S.role = "zombie"; S.score = 0; DB.set(`${c}/kills/${z.id}/${uid()}`, 1); this.hurt("rgba(76,175,80,.6)", 1200, "groan"); toast("🧟 감염됐어요! 이제 인간을 잡으세요");
+        this.post(`🧟 ${(this.meta[z.id] || {}).name || ""} ➜ ${this.name} 감염!`, { e: "🧟", c: "#5ccf7a", s: "groan" }); }
+    }
+    if (mode === "tag" && S.role === "runner") {
+      S.score += dt;
+      const it = now > S.invUntil && this.others().find(p => p.z && !p.i && Math.hypot(p.x - S.x, p.y - S.y) < 38);
+      if (it && !this.useShield("candy")) { S.role = "it"; S.stunUntil = now + 1500; DB.set(`${c}/kills/${it.id}/${uid()}`, 1); this.hurt("rgba(255,45,85,.45)", 900); toast("🍭 잡혔어요! 이제 내가 술래!");
+        this.post(`🍭 ${(this.meta[it.id] || {}).name || ""} ➜ ${this.name} 술래 넘김!`, { e: "🍭", c: "#ff7ab6" }); }
+    }
+    if (mode === "balloon" && now > S.stunUntil && now > S.invUntil) {
+      for (const p of this.others()) { if (p.t === S.team) continue;
+        for (const b of (p.b || [])) { if (this.hits.has(b.id) || POPPED.has(b.id)) continue; const q = ballPos(m, b, now); if (q && Math.hypot(q.x - S.x, q.y - (S.y - 8)) < 16 + (b.r || 10)) {
+          this.hits.add(b.id); const stun = 3000 - 500 * S.up.coat; S.stunUntil = now + stun; S.invUntil = now + stun + 2000;
+          DB.set(`${c}/kills/${p.id}/${uid()}`, 1);
+          DB.set(`${c}/feed/${uid()}`, { a: p.id, an: (this.meta[p.id] || {}).name || "?", at: p.t, v: this.id, vn: this.name, x: Math.round(S.x), y: Math.round(S.y), t: now, bid: b.id });
+          this.hurt("rgba(79,195,247,.55)", stun);
+          toast(`💦 ${(this.meta[p.id] || {}).name || ""}의 물풍선에 맞았어요! ${stun / 1000}초 기절`); return; } } }
+    }
+    if (mode === "fish" && S.castUntil && now >= S.castUntil) {
+      S.castUntil = 0; const ws = FISH.map(f => f.w[S.rod]), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot, f = FISH[0];
+      for (let i = 0; i < FISH.length; i++) { r -= ws[i]; if (r <= 0) { f = FISH[i]; break; } }
+      S.bag.push(f); FX.splash(S.x + Math.cos(S.dir) * 40, S.y + Math.sin(S.dir) * 40); FX.text(S.x, S.y, f.e); SND.play(f.v >= 3000 ? "fanfare" : "catch");
+      toast(`${f.e} ${f.n}을(를) 낚았어요! (가방 ${S.bag.length}/${BAG[S.bagLv]})`);
+      if (f.v >= 3000) this.post(`${f.e} ${this.name}님이 ${f.n}을(를) 낚았어요!`, { e: f.e, c: "#4fc3f7", big: f.v >= 20000 ? `${f.e} 대어!` : "" });
+    }
+  },
+  onKill(k) {
+    if (!k) return; const S = this.S;
+    Object.keys(k).forEach(key => { if (this.seen.has(key)) return; this.seen.add(key); DB.remove(`games/${this.code}/kills/${this.id}/${key}`);
+      const mode = this.g.mode, now = DB.now();
+      if (mode === "balloon") { S.score++; S.coins += 15; toast("💦 명중! +1점 · ⭐+15"); }
+      if (mode === "zombie") { S.score += 10; S.coins += 15; SND.play("hit"); FX.text(S.x, S.y, "감염 +10", "#5ccf7a"); toast("🧟 인간을 감염시켰어요! ⭐+15"); }
+      if (mode === "ctf") { S.score += 1; S.coins += 10; SND.play("hit"); FX.text(S.x, S.y, "수비 +1"); toast("🛡️ 침입자를 막았어요! ⭐+10"); }
+      if (mode === "tag" && S.role === "it") { S.role = "runner"; S.score += 3; S.coins += 10; S.invUntil = now + 3000; SND.play("hit"); FX.text(S.x, S.y, "+3", "#ff7ab6"); toast("🎉 술래를 넘겼어요! +3점 · 도망쳐요!"); }
+    });
+  },
+  ctx() {
+    const S = this.S, m = this.map, mode = this.g.mode, now = DB.now();
+    if (mode === "balloon") return { label: "💦<br>던지기", on: true };
+    if ((mode === "fish" || mode === "farm") && m.shop && inRect(m.shop, S.x, S.y, 40)) return { label: mode === "fish" ? "🏪<br>상점" : "🧺<br>시장", on: true, shop: true };
+    if (mode === "fish" && m.zones.some(z => z.z === "water" && inRect(z, S.x, S.y, 60))) return { label: "🎣<br>낚시", on: true, fish: true };
+    if (mode === "farm" && m.fields.some(z => inRect(z, S.x, S.y, 4))) {
+      const mine = toArr(this.crops).find(c => c.o === this.id && now - c.t >= this.grow(c) && Math.hypot(c.x - S.x, c.y - S.y) < 50);
+      if (mine) return { label: "🧺<br>수확", on: true, harvest: mine };
+      if (!toArr(this.crops).some(c => Math.hypot(c.x - S.x, c.y - S.y) < 40)) return { label: `${SEEDS[S.seed].e}<br>심기`, on: true, plant: true };
+    }
+    if (S.up.dash) return { label: now < S.dashCd ? `💨<br>${Math.ceil((S.dashCd - now) / 1000)}` : "💨<br>대시", on: true, dash: true };
+    return { on: false };
+  },
+  grow(c) { return c.g || GROW; },
+  action() {
+    const S = this.S, now = DB.now(), c = this.ctx(), mode = this.g.mode; if (!c.on || this.quizOn || now < S.stunUntil || now < this.g.startAt) return;
+    if (mode === "balloon") {
+      if (now < S.throwCd) return;
+      const cost = S.up.triple ? 12 : 6; if (S.energy < cost) { SND.play("empty"); return toast("⚡ 에너지가 부족해요! 문제를 풀어요"); }
+      S.energy -= cost; S.throwCd = now + 380 - 80 * S.up.rapid;
+      let dir = S.dir, best = 330;
+      this.others().forEach(p => { if (p.t === S.team || p.s) return; const d = Math.hypot(p.x - S.x, p.y - S.y), a = Math.atan2(p.y - S.y, p.x - S.x); let da = Math.abs(((a - S.dir + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < best && da < 0.7) { best = d; dir = a; } });
+      S.dir = dir;
+      const r = 10 + 4 * S.up.big, angs = S.up.triple ? [dir - 0.22, dir, dir + 0.22] : [dir];
+      angs.forEach(a => S.balloons.push({ id: uid(), x: Math.round(S.x + Math.cos(a) * 26), y: Math.round(S.y - 8 + Math.sin(a) * 26), vx: +Math.cos(a).toFixed(3), vy: +Math.sin(a).toFixed(3), t: now, r }));
+      FX.puff(S.x + Math.cos(dir) * 24, S.y + Math.sin(dir) * 24); SND.play("throw");
+      this.sendPos(now); return;
+    }
+    if (c.shop) return this.shopPanel();
+    if (c.fish) {
+      if (now < S.castUntil) return; if (S.bag.length >= BAG[S.bagLv]) return toast("🎒 가방이 꽉 찼어요! 상점에서 팔아요");
+      if (S.energy < 8) { SND.play("empty"); return toast("⚡ 에너지가 부족해요! 문제를 풀어요"); }
+      S.energy -= 8; S.castUntil = now + 1200 - 350 * (S.up.lucky || 0); SND.play("cast"); toast("🎣 낚싯대를 던졌어요…");
+    }
+    if (c.plant) { if (S.energy < 8) { SND.play("empty"); return toast("⚡ 에너지가 부족해요! 문제를 풀어요"); } S.energy -= 8; const g = Math.round(GROW * (1 - 0.2 * (S.up.water || 0)));
+      DB.set(`games/${this.code}/crops/${uid()}`, { x: Math.round(S.x), y: Math.round(S.y), o: this.id, k: S.seed, t: now, g }); SND.play("plant"); FX.puff(S.x, S.y + 10); toast(`🌱 ${SEEDS[S.seed].n} 씨앗을 심었어요! ${g / 1000}초 뒤 수확`); }
+    if (c.harvest) { if (S.bag.length >= BAG[S.bagLv]) return toast("🧺 바구니가 꽉 찼어요! 시장에서 팔아요"); DB.remove(`games/${this.code}/crops/${c.harvest.id}`); this.crops[c.harvest.id] && delete this.crops[c.harvest.id]; const sd = SEEDS[c.harvest.k]; S.bag.push({ e: sd.e, n: sd.n, v: sd.v });
+      FX.sparkle(c.harvest.x, c.harvest.y, "#8bc34a"); FX.text(c.harvest.x, c.harvest.y, sd.e); SND.play("coin"); toast(`${sd.e} ${sd.n} 수확!`);
+      if (c.harvest.k >= 4) this.post(`${sd.e} ${this.name}님이 ${sd.n}을(를) 수확했어요!`, { x: c.harvest.x, y: c.harvest.y, e: sd.e, c: "#8bc34a" }); }
+    if (c.dash) { if (now < S.dashCd) return; if (S.energy < 10) { SND.play("empty"); return toast("⚡ 에너지가 부족해요!"); } S.energy -= 10; S.dashUntil = now + 380; S.dashCd = now + 2500; SND.play("dash"); FX.puff(S.x, S.y + 14); }
+  },
+  shopPanel() {
+    const S = this.S, val = S.bag.reduce((s, f) => s + f.v, 0), p = $("panel"), farm = this.g.mode === "farm", bagMax = S.bagLv >= BAG.length - 1;
+    let up;
+    if (farm) up = SEEDS.map((sd, i) => `<div class="shopitem"><div>${sd.e} ${sd.n} 씨앗<br><span class="small">수확하면 🪙${fmt(sd.v)}</span></div>${i === S.seed ? `<b style="color:var(--gold)">사용 중</b>` : (S.owned||[0]).includes(i) ? `<button class="btn gray sm" onclick="P.useSeed(${i})">쓰기</button>` : `<button class="btn sm" ${S.score < sd.c ? "disabled" : ""} onclick="P.buySeed(${i})">🪙${fmt(sd.c)}</button>`}</div>`).join("");
+    else { const rodMax = S.rod >= ROD_COST.length - 1; up = `<div class="shopitem"><div>🎣 낚싯대 Lv.${S.rod + 1}<br><span class="small">희귀한 물고기가 더 잘 잡혀요</span></div><button class="btn sm" ${rodMax || S.score < ROD_COST[S.rod + 1] ? "disabled" : ""} onclick="P.buy('rod')">${rodMax ? "최고" : "🪙" + fmt(ROD_COST[S.rod + 1])}</button></div>`; }
+    p.innerHTML = `<h3>${farm ? "🧺 시장" : "🏪 상점"} <span class="small">내 돈 🪙 ${fmt(S.score)}</span></h3>
+      <div class="shopitem"><div>${farm ? "🧺 바구니" : "🎒 가방"} ${S.bag.length}/${BAG[S.bagLv]}<br><span class="small">${S.bag.map(f => f.e).join("") || "비어 있음"}</span></div><button class="btn green sm" ${S.bag.length ? "" : "disabled"} onclick="P.sell()">팔기 🪙${fmt(val)}</button></div>
+      ${up}
+      <div class="shopitem"><div>${farm ? "🧺 바구니" : "🎒 가방"} ${BAG[S.bagLv]}칸<br><span class="small">더 많이 담을 수 있어요</span></div><button class="btn sm" ${bagMax || S.score < BAG_COST[S.bagLv + 1] ? "disabled" : ""} onclick="P.buy('bag')">${bagMax ? "최고" : "🪙" + fmt(BAG_COST[S.bagLv + 1])}</button></div>
+      ${farm ? "" : `<div class="small" style="margin:8px 0;line-height:1.7">${FISH.map(f => f.e + " " + fmt(f.v)).join(" · ")}</div>`}
+      <button class="btn blue" style="width:100%" onclick="$('panel').classList.remove('on')">닫기</button>`;
+    p.classList.add("on");
+  },
+  giveRandom() {
+    const S = this.S, U = UPG[this.g.mode] || {}, ks = Object.keys(U).filter(k => this.upCost(k) != null);
+    if (!ks.length) { S.energy = Math.min(150, S.energy + 30); bigMsg("pbig", "⚡+30", "#ffe066"); SND.play("buy"); return "보너스 에너지 +30"; }
+    const k = ks[Math.floor(Math.random() * ks.length)], u = U[k]; S.up[k] = (S.up[k] || 0) + 1;
+    const [emo, ...rest] = u.n.split(" "), lv = u.use ? `(${S.up[k]}개)` : (u.c.length > 1 ? `Lv.${S.up[k]}` : "");
+    bigMsg("pbig", emo, "#ffe066"); SND.play("buy"); FX.sparkle(S.x, S.y); FX.text(S.x, S.y, emo + " " + rest.join(" "));
+    toast(`🎁 ${u.n} ${lv} 획득! — ${u.d}`);
+    return `${u.n} ${lv}`;
+  },
+  upCost(k) { const u = UPG[this.g.mode][k], lv = this.S.up[k] || 0; if (u.use) return lv >= 2 ? null : u.c[0]; return u.c[lv]; },
+  shopB() {
+    const S = this.S, p = $("panel"), U = UPG[this.g.mode] || {};
+    p.innerHTML = `<h3>🛒 아이템 상점 <span class="small">내 별 ⭐ ${S.coins}</span></h3><div class="small" style="margin-bottom:8px">문제를 맞히면 ⭐10~30을 받아요</div>` +
+      Object.entries(U).map(([k, u]) => { const lv = S.up[k] || 0, cost = this.upCost(k), max = cost == null;
+        const lvl = u.use ? `<div class="small" style="color:var(--gold)">보유 ${lv}개 (최대 2개)</div>` : `<div class="lvdots">${u.c.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div>`;
+        return `<div class="upgrow"><div><b>${u.n}</b><div class="small">${u.d}</div>${lvl}</div><button class="btn sm" ${max || S.coins < cost ? "disabled" : ""} onclick="P.buyB('${k}')">${max ? (u.use ? "가득" : "최고") : "⭐" + cost}</button></div>`; }).join("") +
+      `<button class="btn blue" style="width:100%" onclick="$('panel').classList.remove('on')">닫기</button>`;
+    p.classList.add("on");
+  },
+  buyB(k) { const S = this.S, u = UPG[this.g.mode][k], cost = this.upCost(k); if (cost == null || S.coins < cost) return; S.coins -= cost; S.up[k] = (S.up[k] || 0) + 1; SND.play("buy"); FX.sparkle(S.x, S.y); toast(`${u.n} ${u.use ? "구매" : "업그레이드"}!`); this.shopB(); },
+  sell() { const S = this.S, v = S.bag.reduce((s, f) => s + f.v, 0); S.score += v; S.bag = []; SND.play("buy"); FX.sparkle(S.x, S.y); FX.text(S.x, S.y, `+${fmt(v)}`); toast(`🪙 +${fmt(v)}`); this.shopPanel(); },
+  buy(k) { const S = this.S; if (k === "rod") { const c = ROD_COST[S.rod + 1]; if (S.score < c) return; S.score -= c; S.rod++; } else { const c = BAG_COST[S.bagLv + 1]; if (S.score < c) return; S.score -= c; S.bagLv++; } toast("업그레이드!"); this.shopPanel(); },
+  buySeed(i) { const S = this.S, sd = SEEDS[i]; if (S.score < sd.c) return; S.score -= sd.c; S.seed = i; S.owned = [...(S.owned || [0]), i]; toast(`${sd.e} ${sd.n} 씨앗 구매!`); this.shopPanel(); },
+  useSeed(i) { this.S.seed = i; this.shopPanel(); },
+  hud(now) {
+    const S = this.S, mode = this.g.mode;
+    $("hudScore").textContent = scoreTxt(mode, { ...S, score: Math.floor(S.score) });
+    $("hudTime").textContent = "⏱ " + mmss(Math.min(this.g.endAt - now, this.g.endAt - this.g.startAt));
+    countdown("pbig", this.g.startAt, this.g.endAt, now, this.cd);
+    if (this.g.itemMode !== "shop") { const n = S.gotCnt || 0; $("hudCoin").textContent = `🎁 ${n % 3}/3`; $("sbtn").style.display = "none"; }
+    else { $("hudCoin").textContent = "⭐ " + S.coins; const sb = $("sbtn"); sb.style.display = "block"; const can = Object.keys(UPG[mode] || {}).some(k => { const c = this.upCost(k); return c != null && S.coins >= c; }); sb.classList.toggle("pulse", can); }
+    $("hudE").textContent = Math.floor(S.energy); $("ebarFill").style.width = Math.min(100, S.energy) + "%"; $("ebar").classList.toggle("low", S.energy < 20);
+    $("qbtn").classList.toggle("pulse", S.energy < 20);
+    const c = this.ctx(), ab = $("abtn"); ab.style.display = c.on ? "block" : "none"; if (c.on && ab._l !== c.label) { ab.innerHTML = c.label; ab._l = c.label; }
+    let info = "";
+    if (mode === "ctf") { const cc = capCount(this.caps); info = `🔴 ${cc[0]} : ${cc[1]} 🔵 · 목표 ${this.g.ctfGoal}` + (S.carry ? " · 🚩 깃발 운반 중!" : ""); }
+    if (mode === "balloon") { const s = teamSum(this.meta); info = `🔴 ${s[0]} : ${s[1]} 🔵` + (now < S.stunUntil ? ` · 💦 기절 ${((S.stunUntil - now) / 1000).toFixed(1)}초` : ""); }
+    if (mode === "zombie") { const a = toArr(this.meta), z = a.filter(p => p.role === "zombie").length; info = `${S.role === "zombie" ? "🧟 좀비" : "🧑 인간"} · 남은 인간 ${a.length - z}명`; }
+    if (mode === "tag") info = S.role === "it" ? "🍭 내가 술래! 친구를 잡아요" : "🏃 술래를 피해 도망쳐요!";
+    if (mode === "fish") info = `🎒 ${S.bag.length}/${BAG[S.bagLv]} · 🎣 Lv.${S.rod + 1}` + (now < S.castUntil ? " · 낚는 중…" : "");
+    if (mode === "farm") { const mine = toArr(this.crops).filter(c => c.o === this.id), ripe = mine.filter(c => now - c.t >= (c.g || GROW)).length; info = `${SEEDS[S.seed].e} 씨앗 · 🌱 ${mine.length - ripe} · 수확 가능 ${ripe} · 🧺 ${S.bag.length}/${BAG[S.bagLv]}`; }
+    if (mode === "gems") { const arr = sortP("gems", toArr(this.meta)); info = `💎 보석을 찾아요! · 현재 ${arr.findIndex(p => p.id === this.id) + 1}위`; }
+    if (mode === "lava") { const ph = wavePhase(this.wave, now); info = ph === "warn" ? "⚠️ 화산 폭발! 빨리 돌섬으로!" : ph === "lava" ? "🌋 용암이 덮쳤어요!" : this.wave ? `🌋 다음 폭발까지 ${Math.ceil((this.wave.warn - now) / 1000)}초` : ""; }
+    $("minfo").textContent = info;
+    $("minfo").style.background = (mode === "lava" && wavePhase(this.wave, now) !== "calm") ? "#d84315ee" : "#000a";
+  },
+  render() {
+    const c = $("game"), ctx = c.getContext("2d"), S = this.S, d = devicePixelRatio || 1;
+    const s = Math.max(0.6, Math.min(1.6, Math.min(innerWidth, innerHeight) / 520)) * d;
+    const vw = c.width / s, vh = c.height / s;
+    let cx = S.x - vw / 2, cy = S.y - vh / 2; cx = Math.max(Math.min(0, (W - vw) / 2), Math.min(cx, Math.max(W - vw, (W - vw) / 2))); cy = Math.max(Math.min(0, (Hh - vh) / 2), Math.min(cy, Math.max(Hh - vh, (Hh - vh) / 2)));
+    const now = DB.now(), meM = this.meta;
+    if (now < S.shakeUntil) { const k = (S.shakeUntil - now) / 450 * 9; cx += (Math.random() - .5) * k; cy += (Math.random() - .5) * k; }
+    ctx.fillStyle = "#14123a"; ctx.fillRect(0, 0, c.width, c.height);
+    const players = this.others().map(p => ({ ...p, name: (meM[p.id] || {}).name, av: (meM[p.id] || {}).av, team: p.t }));
+    players.push({ id: this.id, me: 1, x: S.x, y: S.y, name: this.name, av: pickedAv, team: S.team, z: S.role === "zombie" || S.role === "it", c: S.carry, s: now < S.stunUntil, i: now < S.invUntil, f: now < S.castUntil, b: S.balloons, mv: S.moving });
+    drawWorld(ctx, this.bg, this.map, { s, x: cx, y: cy }, { now, myId: this.id, items: Object.fromEntries(Object.entries(this.items).filter(([k]) => !this.taken.has(k))), flags: this.flags, crops: this.crops, wave: this.wave, players });
+    ctx.save(); ctx.scale(s, s); ctx.translate(-cx, -cy);
+    if (this.g.mode === "balloon") { ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(S.x + Math.cos(S.dir) * 30, S.y + Math.sin(S.dir) * 30); ctx.lineTo(S.x + Math.cos(S.dir) * 50, S.y + Math.sin(S.dir) * 50); ctx.stroke(); }
+    const arrow = (tx, ty, col) => { const a = Math.atan2(ty - S.y, tx - S.x); if (Math.hypot(tx - S.x, ty - S.y) < 200) return; ctx.save(); ctx.translate(S.x + Math.cos(a) * 62, S.y + Math.sin(a) * 62); ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-8, 11); ctx.fill(); ctx.restore(); };
+    if (this.g.mode === "ctf") { const tg = S.carry ? this.map.bases[S.team] : this.map.bases[1 - S.team]; arrow(tg.x + tg.w / 2, tg.y + tg.h / 2, S.carry ? "#2ecc71" : "#ffc83d"); }
+    if (this.g.mode === "lava" && wavePhase(this.wave, now) === "warn") { const z = this.map.islands.reduce((b, z) => Math.hypot(z.x + z.w / 2 - S.x, z.y + z.h / 2 - S.y) < Math.hypot(b.x + b.w / 2 - S.x, b.y + b.h / 2 - S.y) ? z : b); arrow(z.x + z.w / 2, z.y + z.h / 2, "#ffffff"); }
+    if (this.g.mode === "zombie" && S.up.radar) { let best = null, bd = 1e9; this.others().forEach(p => { if (!!p.z === (S.role === "zombie")) return; const d = Math.hypot(p.x - S.x, p.y - S.y); if (d < bd) { bd = d; best = p; } }); if (best) arrow(best.x, best.y, S.role === "zombie" ? "#5ccf7a" : "#ff4d6d"); }
+    if ((this.g.mode === "fish" || this.g.mode === "farm") && S.bag.length >= BAG[S.bagLv]) { const sh = this.map.shop; arrow(sh.x + sh.w / 2, sh.y + sh.h / 2, "#ffc83d"); }
+    ctx.restore();
+  },
+  openQuiz() { this.quizOn = true; $("quiz").classList.add("on"); this.nextQ(); },
+  closeQuiz() { this.quizOn = false; $("quiz").classList.remove("on"); },
+  nextQ() {
+    if (!this.qi.length) this.qi = shuffle(this.g.questions.map((_, i) => i));
+    const q = this.g.questions[this.qi.pop()]; this.cq = { ...q, opts: shuffle([q.a, ...(q.w || [])]) }; this.qlock = false;
+    $("qE").textContent = Math.floor(this.S.energy); $("qStreak").textContent = (this.S.streak >= 2 ? `🔥 ${this.S.streak}연속 ` : "") + (this.g.itemMode !== "shop" ? `· 🎁 다음 아이템까지 ${3 - (this.S.gotCnt || 0) % 3}문제` : "");
+    $("qText").textContent = q.q; $("qFb").textContent = "";
+    $("qChoices").innerHTML = this.cq.opts.map((o, i) => `<button class="ch ch${i}" onclick="P.ans(${i})">${esc(o)}</button>`).join("");
+  },
+  ans(i) {
+    if (this.qlock) return; this.qlock = true; const S = this.S, ok = this.cq.opts[i] === this.cq.a, bs = [...$("qChoices").children];
+    bs.forEach((b, j) => b.classList.add(this.cq.opts[j] === this.cq.a ? "right" : "wrong"));
+    if (ok) { S.streak++; const e = Math.min(40, 20 + 4 * (S.streak - 1)); S.energy = Math.min(150, S.energy + e); let cn = "";
+      if (this.g.itemMode === "shop") { const co = Math.min(30, 10 + 2 * (S.streak - 1)); S.coins += co; cn = ` · ⭐+${co}`; }
+      else { S.gotCnt = (S.gotCnt || 0) + 1; if (S.gotCnt % 3 === 0) { const gift = this.giveRandom(); if (gift) { cn = ` · 🎁 ${gift}`; this.giftPause = 1; } } else cn = ` · 🎁 ${S.gotCnt % 3}/3`; }
+      $("qFb").textContent = `⚡ +${e} 에너지!${cn}`; $("qFb").style.color = "#2ecc71"; SND.play("correct"); }
+    else { S.streak = 0; $("qFb").textContent = "😢 오답! 정답: " + this.cq.a; $("qFb").style.color = "#ff4d6d"; SND.play("wrong"); }
+    $("qE").textContent = Math.floor(S.energy);
+    const wait = this.giftPause ? 1500 : ok ? 700 : 1600; this.giftPause = 0; setTimeout(() => this.quizOn && this.nextQ(), wait);
+  }
+};
+
+const qc = new URLSearchParams(location.search).get("code");
+if (qc) { $("joinCode").value = qc; $("joinName").focus(); }
+</script>
+</body>
+</html>
