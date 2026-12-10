@@ -183,7 +183,7 @@ textarea.inp{min-height:150px;font-size:14px}
     <div class="opt"><label>아이템</label><select id="itemMode"><option value="auto" selected>🎁 자동 지급 — 정답 3개마다 (추천)</option><option value="shop">🛒 상점에서 직접 구매</option></select></div>
     <div class="opt" id="oCtf"><label>승리 깃발 수</label><select id="ctfGoal"><option>3</option><option selected>5</option><option>10</option></select></div>
     <div class="small" id="assetState" style="margin-top:6px"></div>
-    <button class="btn gray sm" style="margin-top:10px" onclick="H.downloadGuide()">🗺️ 이 맵 설계도 받기 (제미나이용)</button>
+    <button class="btn gray sm" id="guideBtn" style="margin-top:10px" onclick="H.downloadGuide()">🗺️ 이 맵 설계도 받기 (제미나이용)</button>
   </div>
   <button class="btn big" onclick="H.host()">게임 열기</button>
 </section>
@@ -228,7 +228,7 @@ textarea.inp{min-height:150px;font-size:14px}
     <div style="font-size:28px;font-weight:900" id="waitName"></div>
     <div style="font-size:22px;font-weight:900;margin-top:16px" id="waitMode"></div>
     <div class="small" id="waitDesc" style="max-width:440px;margin:8px 0 16px;line-height:1.6"></div>
-    <div class="card" style="max-width:440px;text-align:left;font-size:14px;line-height:1.8">
+    <div class="card" id="waitHelp" style="max-width:440px;text-align:left;font-size:14px;line-height:1.8">
       🕹️ <b>이동</b>: 화면 왼쪽을 누르고 드래그 (키보드: WASD/방향키)<br>
       ⚡ <b>문제 풀기</b>: 오른쪽 아래 노란 버튼 (키보드: Q)<br>
       🔵 <b>행동</b>: 파란 동그라미 버튼 (키보드: 스페이스)<br>
@@ -250,9 +250,10 @@ textarea.inp{min-height:150px;font-size:14px}
   <div class="feed" id="pfeed"></div>
   <div class="bigmsg" id="pbig"></div>
   <div class="joy" id="joy"><i id="joyK"></i></div>
-  <div class="keyhint">이동: 왼쪽 드래그 · WASD</div>
+  <div class="keyhint" id="keyhint">이동: 왼쪽 드래그 · WASD</div>
   <div class="ctrl">
     <button class="sbtn" id="sbtn" onclick="P.shopB()">🛒<small>상점</small></button>
+    <button class="sbtn" id="rbtn" style="background:#ff7043;color:#fff;box-shadow:0 4px 0 #b23c17" onclick="P.rocket()">🚀<small id="rcnt">로켓</small></button>
     <button class="abtn" id="abtn" onclick="P.action()"></button>
     <button class="qbtn" id="qbtn" onclick="P.openQuiz()">⚡ 문제 풀기</button>
   </div>
@@ -374,6 +375,13 @@ const SND = {
       catch: () => { N(.3, .2, 0, 600, "bandpass"); T(784, .08, "square", .08, .1); T(1175, .16, "square", .08, .18); },
       flag: () => { [659, 784, 988].forEach((f, i) => T(f, .12, "square", .1, i * .09)); },
       shield: () => { T(1200, .25, "sine", .12, 0, .6); T(1600, .3, "sine", .08, .05, .7); },
+      jump: () => { T(392, .1, "square", .06, 0, 2.2); },
+      jump2: () => { T(587, .1, "square", .06, 0, 2); N(.08, .04, 0, 3000); },
+      land: () => { N(.06, .05, 0, 800, "bandpass"); },
+      spring: () => { T(260, .35, "sine", .15, 0, 4); T(520, .2, "square", .05, .05, 2); },
+      thud: () => { N(.25, .25, 0, 300, "lowpass"); T(140, .25, "triangle", .14, 0, .5); },
+      fall: () => { T(1200, .7, "sine", .06, 0, .25); },
+      rocket: () => { N(.8, .25, 0, 600, "bandpass"); T(200, .8, "sawtooth", .07, 0, 5); },
       fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => T(f, i === 5 ? .6 : .15, "square", .1, i * .14)); }
     })[n]?.();
   },
@@ -383,14 +391,16 @@ const SND = {
   BASS: ["C3", "C3", "G3", "G3", "A3", "A3", "E3", "G3", "F3", "F3", "C3", "C3", "G3", "G3", "C3", "G3"],
   MEL2: ["A4", "C5", "E5", "C5", "A4", "G4", "E4", "G4", "A4", "C5", "E5", "D5", "C5", "-", "B4", "-", "F4", "A4", "C5", "A4", "G4", "E4", "D4", "E4", "E4", "-", "G4", "B4", "A4", "-", "-", "-"],
   BASS2: ["A3", "A3", "E3", "E3", "F3", "F3", "G3", "G3", "D3", "D3", "A3", "A3", "E3", "E3", "A3", "E3"],
+  MEL3: ["C5", "E5", "G5", "C6", "G5", "E5", "F5", "A5", "G5", "E5", "C5", "E5", "D5", "-", "G4", "-", "A4", "C5", "F5", "A5", "G5", "F5", "E5", "D5", "E5", "G5", "C6", "-", "G5", "-", "-", "-"],
+  BASS3: ["C3", "G3", "C3", "G3", "F3", "C4", "F3", "C4", "A3", "E3", "F3", "G3", "C3", "G3", "C3", "G3"],
   startBgm(variant) {
     if (variant !== undefined) this.variant = variant;
-    if (!this.ctx || this.timer) return; this.bgmOn = true; this.step = 0; const minor = this.variant === "minor", spb = 60 / (minor ? 132 : 150) / 2, MEL = minor ? this.MEL2 : this.MEL, BASS = minor ? this.BASS2 : this.BASS;
+    if (!this.ctx || this.timer) return; this.bgmOn = true; this.step = 0; const minor = this.variant === "minor", cl = this.variant === "climb", spb = 60 / (minor ? 132 : cl ? 164 : 150) / 2, MEL = minor ? this.MEL2 : cl ? this.MEL3 : this.MEL, BASS = minor ? this.BASS2 : cl ? this.BASS3 : this.BASS;
     let next = this.ctx.currentTime + 0.1;
     this.timer = setInterval(() => {
       while (next < this.ctx.currentTime + 0.25) {
         const i = this.step % 32, m = MEL[i], when = next - this.ctx.currentTime;
-        if (m !== "-") this.tone(this.NOTE[m], spb * 1.6, "square", .045, when, 0, this.bgmGain);
+        if (m !== "-") { this.tone(this.NOTE[m], spb * 1.6, cl ? "triangle" : "square", cl ? .09 : .045, when, 0, this.bgmGain); if (cl && i % 4 === 2) this.tone(this.NOTE[m] * 2, spb * .6, "sine", .03, when, 0, this.bgmGain); }
         if (i % 2 === 0) this.tone(this.NOTE[BASS[(i / 2) % 16]], spb * 1.8, "triangle", .11, when, 0, this.bgmGain);
         if (i % 2 === 1) this.noise(.04, .03, when, 7000, "highpass", this.bgmGain);
         if (i % 4 === 0) this.tone(110, .12, "sine", .12, when, .4, this.bgmGain);
@@ -438,6 +448,7 @@ const UPG = {
   lava: { shoe: U_SHOE, mag: U_MAG, eco: U_ECO, boots: { n: "🥾 내열 장화", d: "용암에 빠져도 동전을 덜 잃어요", c: [40, 110, 250] } },
   tag: { shoe: U_SHOE, eco: U_ECO, dash: U_DASH, candy: { n: "🍬 사탕 방패", d: "술래에게 잡혀도 한 번 버텨요 (1회용)", c: [50], use: 1 } },
   fish: { shoe: U_SHOE, eco: U_ECO, lucky: { n: "🍀 행운의 찌", d: "낚시가 더 빨리 끝나요", c: [40, 120] } },
+  climb: { shoe: U_SHOE, spring: { n: "🦘 점프 신발", d: "점프가 더 높아져요", c: [40, 110, 250] }, eco: { n: "🔋 에너지 절약", d: "점프할 때 에너지가 덜 들어요", c: [30, 90, 200] }, triple: { n: "🪽 3단 점프", d: "공중에서 한 번 더 점프할 수 있어요", c: [120] }, umb: { n: "☂️ 구름 우산", d: "높은 곳에서 떨어지면 자동으로 펴져 천천히 내려와요 (1회용)", c: [40], use: 1 }, rocket: { n: "🚀 로켓", d: "🚀 버튼(키보드 E)을 누르면 하늘로 슝! (1회용)", c: [60], use: 1 } },
   farm: { shoe: U_SHOE, eco: U_ECO, water: { n: "🚿 물뿌리개", d: "농작물이 더 빨리 자라요", c: [40, 120, 260] } }
 };
 const BUPG = UPG.balloon;
@@ -455,6 +466,7 @@ const MODES = {
   fish: { icon: "🎣", name: "낚시 섬", map: "열대 섬", kind: "개인전", desc: "섬 곳곳의 호수에서 낚시하고 가운데 상점에서 팔아요. 번 돈으로 낚싯대와 가방을 업그레이드!" },
   lava: { icon: "🌋", name: "용암 탈출", map: "화산 섬", kind: "개인전", desc: "화산이 폭발하면 용암이 덮쳐요! 경고가 뜨면 돌섬 위로 피하세요. 동전을 모으되 용암에 닿으면 절반을 잃어요." },
   farm: { icon: "🌾", name: "행복 농장", map: "시골 농장", kind: "개인전", desc: "밭에 씨앗을 심고, 다 자라면 수확해 시장에 팔아요. 더 비싼 씨앗을 사서 부자 농부가 되세요!" },
+  climb: { icon: "☁️", name: "구름 탑 오르기", map: "하늘 구름 탑", kind: "개인 레이스", desc: "문제를 풀어 ⚡에너지를 모으고, 구름을 밟고 점프해 1000m 정상까지! 6개의 정상에 깃발이 있어요. 떨어지면 아래로 쭉… 아래를 보지 마세요 🙈" },
   tag: { icon: "🍭", name: "술래잡기", map: "사탕 나라", kind: "술래 바꾸기", desc: "술래에게 잡히면 내가 술래! 술래는 다른 친구를 잡아 술래를 넘겨요. 술래가 아닐 때 점수가 쌓여요." }
 };
 const MODE_KEYS = Object.keys(MODES);
@@ -522,7 +534,7 @@ const LAYOUT = {
 const SOLID_ZONES = new Set(["water", "pool", "sea"]);
 const CIRC_HIT = { tree: 0.55, palm: 0.5, deadtree: 0.55, crystal: 0.8, grave: 0.9, umbrella: 0.45, hay: 0.9, lollipop: 0.7, volcano: 0.95 };
 function genMap(mode) {
-  const L = LAYOUT[mode](), m = { mode, objs: L.objs, zones: L.zones, team: mode === "ctf" || mode === "balloon" };
+  const L = LAYOUT[mode] ? LAYOUT[mode]() : { objs: [], zones: [] }, m = { mode, objs: L.objs, zones: L.zones, team: mode === "ctf" || mode === "balloon" };
   m.bases = m.team ? [L.zones.find(z => z.z === "base0"), L.zones.find(z => z.z === "base1")] : null;
   m.shop = L.zones.find(z => z.z === "shop" || z.z === "market") || null;
   m.islands = L.zones.filter(z => z.z === "island"); m.fields = L.zones.filter(z => z.z === "field");
@@ -571,7 +583,7 @@ function chroma(img) {
 }
 const assetsReady = (async () => {
   await Promise.all([
-    ...MODE_KEYS.map(async k => { const i = await loadImg(`${ASSET_PATH}maps/${k}.jpg`) || await loadImg(`${ASSET_PATH}maps/${k}.png`); if (i) ASSET.maps[k] = i; }),
+    ...MODE_KEYS.filter(k => k !== "climb").map(async k => { const i = await loadImg(`${ASSET_PATH}maps/${k}.jpg`) || await loadImg(`${ASSET_PATH}maps/${k}.png`); if (i) ASSET.maps[k] = i; }),
     ...AVATARS.map(async (_, n) => { const i = await loadImg(`${ASSET_PATH}chars/c${n + 1}.png`); if (i) ASSET.chars[n] = chroma(i); })
   ]);
   renderAvatarPicker();
@@ -709,6 +721,156 @@ function drawWorld(ctx, bg, m, cam, st) {
   ctx.restore();
 }
 
+/* ===================== 구름 탑 오르기 (옆에서 보는 점프 게임) ===================== */
+const TW = 1000, SEC = 1000, SUMMITS = 6, TOP = SEC * SUMMITS, PXM = 6; // 6px = 1m, 정상 1000m
+const GRAV = 2300, JV = 920, AIRJV = 840, RUN = 300, SPRINGV = 1500, ROCKETV = 1750, JCOST = 4;
+function genClimb(seed) {
+  let sd = (Math.abs(seed | 0) % 2147483646) + 1; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, rn = (a, b) => a + R() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const GAP = [[95, 140], [105, 155], [115, 165], [120, 200], [125, 210], [130, 225]];
+  const WR = [[170, 240], [150, 220], [130, 200], [115, 180], [105, 170], [95, 160]];
+  const REACH = [[90, 230], [100, 250], [110, 270], [120, 290], [120, 300], [130, 310]];
+  const PROB = [{ normal: 1 }, { normal: .65, move: .25, spring: .1 }, { normal: .45, move: .25, crumble: .2, spring: .1 },
+    { normal: .35, move: .25, crumble: .2, thunder: .1, spring: .1 }, { normal: .3, move: .2, crumble: .2, thunder: .2, spring: .1 }, { normal: .25, move: .25, crumble: .2, thunder: .2, spring: .1 }];
+  const DECO = [["🐦", "🌷", "🌳", "🦋"], ["🐦", "🎈", "🕊️", "🎈"], ["🌈", "🦋", "🎈", "🪁"], ["🪁", "🕊️", "🌅", "🎈"], ["🌠", "✨", "🌙", "🦉"], ["🪐", "🛸", "🌟", "☄️"]];
+  const P = [{ id: 0, t: "summit", k: 0, x: 0, w: TW, y: 0 }], deco = [], stars = []; let id = 1;
+  const span = q => q.t === "move" ? [q.cx - q.amp - q.w / 2, q.cx + q.amp + q.w / 2] : [q.x, q.x + q.w];
+  for (let s = 0; s < SUMMITS; s++) {
+    const base = s * SEC, top = (s + 1) * SEC; let y = base, cx = TW / 2 + rn(-150, 150);
+    while (top - y > 175) {
+      let gap = Math.max(60, Math.min(rn(...GAP[s]), top - y - 70)); y += gap;
+      const w = rn(...WR[s]); let r = R(), t = "normal"; for (const [k, v] of Object.entries(PROB[s])) { if (r < v) { t = k; break; } r -= v; }
+      if (gap > 175 && (t === "crumble" || t === "thunder")) t = "normal";
+      const off = rn(...REACH[s]) * (R() < .5 ? -1 : 1); let nx = cx + off; if (nx < w / 2 + 30 || nx > TW - w / 2 - 30) nx = cx - off; nx = clamp(nx, w / 2 + 30, TW - w / 2 - 30);
+      const p = { id: id++, t, x: nx - w / 2, w, y };
+      if (t === "move") { p.amp = rn(50, 110); p.per = rn(2.8, 4.4); p.ph = rn(0, 6.28); p.cx = clamp(nx, w / 2 + p.amp + 20, TW - w / 2 - p.amp - 20); }
+      if (t === "thunder") p.ph = rn(0, 4);
+      if (t === "spring") { p.w = Math.min(w, 130); p.x = nx - p.w / 2; }
+      P.push(p); if (R() < .12 && t !== "spring") stars.push({ id: "s" + stars.length, x: nx, y: y + 44 });
+      cx = t === "move" ? p.cx : nx;
+    }
+    let placed = 0;
+    for (let i = 0; i < 30 && placed < 5; i++) {
+      const y2 = rn(base + 90, top - 90), w2 = rn(110, 190), x2 = rn(30, TW - w2 - 30);
+      if (P.some(q => { if (Math.abs(q.y - y2) >= 75) return false; const [a, b] = span(q); return x2 < b + 40 && x2 + w2 > a - 40; })) continue;
+      P.push({ id: id++, t: "normal", x: x2, w: w2, y: y2 }); placed++; if (R() < .55) stars.push({ id: "s" + stars.length, x: x2 + w2 / 2, y: y2 + 44 });
+    }
+    P.push({ id: id++, t: "summit", k: s + 1, x: 0, w: TW, y: top });
+    for (let i = 0; i < 9; i++) deco.push({ e: DECO[s][i % 4], x: rn(60, TW - 60), y: rn(base + 80, top - 80), s: rn(26, 54) });
+  }
+  return { P, deco, stars };
+}
+const platX = (p, now) => p.t === "move" ? p.cx + p.amp * Math.sin(2 * Math.PI * (now % 1e8) / (p.per * 1000) + p.ph) - p.w / 2 : p.x;
+const thunderPh = (p, now) => ((now % 1e8) / 1000 + p.ph) % 4; // 0~2.8 있음, 2.2~2.8 깜빡, 2.8~4 사라짐
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const SKY = [[-600, "#c4ecff"], [0, "#a6e0ff"], [1000, "#74c6ff"], [2000, "#9fb2ff"], [3000, "#ffab84"], [4000, "#6a4a9c"], [5000, "#25235e"], [6000, "#0c0c2a"], [7500, "#05051a"]];
+function skyAt(a) {
+  for (let i = 1; i < SKY.length; i++) if (a <= SKY[i][0] || i === SKY.length - 1) {
+    const [a0, c0] = SKY[i - 1], [a1, c1] = SKY[i], k = Math.max(0, Math.min(1, (a - a0) / (a1 - a0))), x = hexRgb(c0), y = hexRgb(c1);
+    return `rgb(${x.map((v, j) => Math.round(v + (y[j] - v) * k)).join(",")})`;
+  }
+}
+function cloudShape(g, x, y, w, h, fill, rim) {
+  g.fillStyle = "#00000022"; rr(g, x + 3, y + 8, w, h, h / 2); g.fill();
+  g.fillStyle = rim; rr(g, x, y + 4, w, h, h / 2); g.fill();
+  g.fillStyle = fill; rr(g, x, y, w, h - 2, h / 2); g.fill();
+  const n = Math.max(2, Math.round(w / 48));
+  for (let i = 0; i < n; i++) { const cx = x + w * (i + .5) / n, r = h * (.52 + (i * 7 % 3) * .08); g.beginPath(); g.arc(cx, y + r * .9, r, Math.PI, 0); g.fill(); }
+  g.fillStyle = "#ffffff88"; g.beginPath(); g.ellipse(x + w * .3, y + 6, w * .12, 3, 0, 0, 7); g.fill();
+}
+function dashedPlat(g, x, y, w, c) { g.save(); g.globalAlpha = .45; g.strokeStyle = c; g.lineWidth = 3; g.setLineDash([10, 8]); rr(g, x, y, w, 24, 12); g.stroke(); g.restore(); }
+function drawPlat(g, p, now, st, t) {
+  let x = platX(p, now); const y = -p.y;
+  if (p.t === "summit") {
+    if (p.k === 0) return;
+    const gold = p.k === SUMMITS;
+    g.fillStyle = gold ? "#ffe9a8" : "#fff6dc"; g.fillRect(-2000, y + 6, TW + 4000, 40);
+    for (let i = -34; i < TW / 60 + 34; i++) { g.beginPath(); g.arc(i * 60 + 30, y + 20, 26 + (i * 13 % 3) * 4, Math.PI, 0); g.fill(); }
+    g.fillStyle = gold ? "#f2b632" : "#f2d27a"; g.fillRect(-2000, y + 40, TW + 4000, 8);
+    g.fillStyle = "#8b5a2b"; g.fillRect(136, y - 60, 8, 62);
+    g.fillStyle = "#a0703f"; rr(g, 20, y - 104, 240, 46, 10); g.fill(); g.strokeStyle = "#6e4420"; g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#fff"; g.font = "900 20px Pretendard,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(gold ? "🏆 정상 1000m" : `⛰️ ${p.k}번째 정상 ${Math.round(p.y / PXM)}m`, 140, y - 81);
+    emo(g, "🚩", TW - 80 + Math.sin(t * 3) * 2, y - 32, 56);
+    if (gold) { emo(g, "🏰", TW / 2, y - 80, 140); emo(g, "🎉", TW / 2 - 140, y - 40 + Math.sin(t * 4) * 5, 44); emo(g, "🎊", TW / 2 + 140, y - 40 + Math.cos(t * 4) * 5, 44); }
+    return;
+  }
+  const h = 26; let fill = "#ffffff", rim = "#bcd0ea", alpha = 1;
+  if (p.t === "move") { fill = "#e6f6ff"; rim = "#7cc0ee"; }
+  if (p.t === "spring") { fill = "#ffe3f1"; rim = "#ff8fc4"; }
+  if (p.t === "crumble") {
+    fill = "#f1e7d6"; rim = "#c2a77e";
+    const t0 = st.crumb && st.crumb[p.id];
+    if (t0) { const d = now - t0; if (d < 700) x += Math.sin(d / 25) * 4; else if (d < 3200) return dashedPlat(g, x, y, p.w, "#c2a77e"); }
+  }
+  if (p.t === "thunder") {
+    const ph = thunderPh(p, now);
+    if (ph >= 2.8) { dashedPlat(g, x, y, p.w, "#7d849a"); g.globalAlpha = .35; emo(g, "⚡", x + p.w / 2, y + 12, 18); g.globalAlpha = 1; return; }
+    fill = "#9aa1b5"; rim = "#5d6479"; if (ph >= 2.2 && Math.floor(t * 10) % 2) alpha = .4;
+  }
+  g.globalAlpha = alpha; cloudShape(g, x, y, p.w, h, fill, rim);
+  if (p.t === "normal" && p.id % 3 === 0) { const cx = x + p.w / 2; g.fillStyle = "#4a4a6a"; g.beginPath(); g.arc(cx - 12, y + 12, 3, 0, 7); g.arc(cx + 12, y + 12, 3, 0, 7); g.fill(); g.fillStyle = "#ff9fb8aa"; g.beginPath(); g.ellipse(cx - 22, y + 17, 6, 3, 0, 0, 7); g.ellipse(cx + 22, y + 17, 6, 3, 0, 0, 7); g.fill(); }
+  if (p.t === "move") { g.fillStyle = "#3a86ff"; g.font = "bold 14px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("◀", x + 14, y + 13); g.fillText("▶", x + p.w - 14, y + 13); }
+  if (p.t === "thunder") emo(g, "⚡", x + p.w / 2, y + 12, 18);
+  if (p.t === "crumble") { g.strokeStyle = "#a88b62"; g.lineWidth = 2; g.beginPath(); g.moveTo(x + p.w * .35, y + 3); g.lineTo(x + p.w * .42, y + 13); g.lineTo(x + p.w * .36, y + 22); g.moveTo(x + p.w * .68, y + 4); g.lineTo(x + p.w * .62, y + 15); g.stroke(); }
+  if (p.t === "spring") emo(g, "🍄", x + p.w / 2, y - 10 + Math.abs(Math.sin(t * 5)) * -3, 32);
+  g.globalAlpha = 1;
+}
+function drawClimber(g, p, t) {
+  const spr = ASSET.chars[p.av], Hc = 62, x = p.x, y = -p.y;
+  g.globalAlpha = p.me ? 1 : .82;
+  if (!p.j) { g.fillStyle = "#00000030"; g.beginPath(); g.ellipse(x, y + 2, 18, 6, 0, 0, 7); g.fill(); }
+  const bounce = !p.j && p.mv ? Math.abs(Math.sin(t * 14)) * 3 : 0, sq = p.j ? 1.06 : 1;
+  g.save(); g.translate(x, y - bounce); if (p.f < 0) g.scale(-1, 1);
+  if (spr) { const w = Hc * spr.width / spr.height; g.drawImage(spr, -w / 2, -Hc * sq, w, Hc * sq); } else emo(g, AVATARS[p.av] || "🙂", 0, -26, 42);
+  g.restore();
+  if (p.u) emo(g, "☂️", x, y - Hc - 22, 46);
+  if (p.r) emo(g, "🔥", x, y + 14, 30);
+  if (p.fin) emo(g, "🏆", x + 24, y - Hc + 6, 22);
+  const ly = y - Hc - (p.u ? 54 : 14), label = p.name || "";
+  g.font = "bold 14px Pretendard,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 4; g.strokeStyle = "#000b"; g.strokeText(label, x, ly); g.fillStyle = p.me ? "#ffe066" : "#fff"; g.fillText(label, x, ly);
+  if (p.me) { g.fillStyle = "#ffe066"; g.beginPath(); g.moveTo(x - 7, ly - 20); g.lineTo(x + 7, ly - 20); g.lineTo(x, ly - 11); g.fill(); }
+  g.globalAlpha = 1;
+}
+function drawClimb(ctx, cam, st) {
+  const s = cam.s, cw = ctx.canvas.width, ch = ctx.canvas.height, vw = cw / s, vh = ch / s, topA = -cam.y, botA = -(cam.y + vh);
+  const gr = ctx.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, skyAt(topA)); gr.addColorStop(1, skyAt(botA)); ctx.fillStyle = gr; ctx.fillRect(0, 0, cw, ch);
+  if (topA > 3500) { const k = Math.min(1, (topA - 3500) / 1200); ctx.fillStyle = "#fff"; for (let i = 0; i < 80; i++) { const x = (i * 977 % 1000) / 1000 * cw, y = (((i * 613 - cam.y * s * 0.15) % ch) + ch) % ch; ctx.globalAlpha = k * (.35 + .65 * Math.abs(Math.sin(Date.now() / 700 + i))); ctx.fillRect(x, y, 2.5, 2.5); } ctx.globalAlpha = 1; }
+  ctx.save(); ctx.scale(s, s); ctx.translate(-cam.x, -cam.y);
+  const now = st.now, t = Date.now() / 1000, vis = a => a > botA - 160 && a < topA + 200;
+  st.cl.deco.forEach(d => { if (!vis(d.y)) return; ctx.globalAlpha = .6; emo(ctx, d.e, d.x + Math.sin(t * .5 + d.x) * 14, -d.y, d.s); }); ctx.globalAlpha = 1;
+  ctx.fillStyle = "#00000026"; if (cam.x < 0) ctx.fillRect(cam.x, cam.y, -cam.x, vh); if (cam.x + vw > TW) ctx.fillRect(TW, cam.y, cam.x + vw - TW, vh);
+  if (botA < 60) {
+    ctx.fillStyle = "#7fd36a"; ctx.fillRect(-2000, 0, TW + 4000, 900); ctx.fillStyle = "#62bf50"; for (let x = -1000; x < TW + 1000; x += 44) { ctx.beginPath(); ctx.arc(x, 6, 26, Math.PI, 0); ctx.fill(); }
+    [["🌳", 70, 90], ["🌷", 240, 34], ["🍄", 380, 34], ["🌼", 620, 34], ["🌻", 780, 40], ["🌳", 930, 90]].forEach(([e, x, sz]) => emo(ctx, e, x, -sz / 2 + 4, sz));
+    ctx.fillStyle = "#a0703f"; rr(ctx, 410, -130, 180, 44, 10); ctx.fill(); ctx.fillStyle = "#8b5a2b"; ctx.fillRect(496, -86, 8, 86);
+    ctx.fillStyle = "#fff"; ctx.font = "900 22px Pretendard,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⬆️ 출발! 0m", 500, -108);
+  }
+  ctx.font = "bold 14px Pretendard,sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (let m = 50; m * PXM < TOP; m += 50) { const a = m * PXM; if (!vis(a) || m % (SEC / PXM) === 0) continue; ctx.fillStyle = "#ffffff77"; ctx.fillRect(0, -a, 16, 3); ctx.fillText(Math.round(m) + "m", 20, -a); }
+  st.cl.P.forEach(p => { if (vis(p.y)) drawPlat(ctx, p, now, st, t); });
+  if (st.gotStar) st.cl.stars.forEach(sr => { if (st.gotStar.has(sr.id) || !vis(sr.y)) return; emo(ctx, "⭐", sr.x, -sr.y + Math.sin(t * 3 + sr.x) * 4, 28); });
+  st.players.filter(p => p.x != null && vis(p.y)).sort((a, b) => (a.me ? 1 : 0) - (b.me ? 1 : 0)).forEach(p => drawClimber(ctx, p, t));
+  const nowMs = performance.now(); FX.draw(ctx, Math.min(.05, (nowMs - (FX.last || nowMs)) / 1000)); FX.last = nowMs;
+  ctx.restore();
+}
+/* 높이 막대 (화면 오른쪽/왼쪽) */
+function drawClimbBar(ctx, x, y0, h, list, d, names) {
+  const yA = a => y0 + h - (Math.min(TOP, Math.max(0, a)) / TOP) * h;
+  ctx.save(); ctx.fillStyle = "#0008"; rr(ctx, x - 12 * d, y0 - 14 * d, 24 * d, h + 28 * d, 12 * d); ctx.fill();
+  ctx.fillStyle = "#ffffff55"; ctx.fillRect(x - 2 * d, y0, 4 * d, h);
+  ctx.font = `bold ${10 * d}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let k = 1; k <= SUMMITS; k++) { const yy = yA(k * SEC); ctx.fillStyle = k === SUMMITS ? "#ffd700" : "#ffffffcc"; ctx.fillRect(x - 10 * d, yy - 1.5 * d, 20 * d, 3 * d); }
+  ctx.fillStyle = "#ffd700"; ctx.fillText("🏆", x, y0 - 22 * d);
+  [...list].sort((a, b) => (a.me ? 1 : 0) - (b.me ? 1 : 0)).forEach(p => {
+    const yy = yA(p.y), sz = (p.me ? 30 : 22) * d, spr = ASSET.chars[p.av];
+    if (p.me) { ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.arc(x, yy, sz * .55, 0, 7); ctx.stroke(); }
+    if (spr) { const w = sz * spr.width / spr.height; ctx.drawImage(spr, x - w / 2, yy - sz / 2, w, sz); } else emo(ctx, AVATARS[p.av] || "🙂", x, yy, sz * .8);
+    if (names) { ctx.font = `bold ${12 * d}px Pretendard,sans-serif`; ctx.textAlign = "left"; ctx.lineWidth = 3 * d; ctx.strokeStyle = "#000c"; const tx = `${p.name || ""} ${p.fin ? "🏆" : Math.floor(p.y / PXM) + "m"}`; ctx.strokeText(tx, x + 16 * d, yy); ctx.fillStyle = "#fff"; ctx.fillText(tx, x + 16 * d, yy); ctx.textAlign = "center"; }
+  });
+  ctx.restore();
+}
+
 /* 명중 알림 */
 const FEED = { seen: new Set() };
 function handleFeed(v, boxId, myId) {
@@ -732,6 +894,7 @@ function handleFeed(v, boxId, myId) {
 
 /* 순위 */
 function sortP(mode, arr) {
+  if (mode === "climb") return arr.sort((a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : (b.score || 0) - (a.score || 0));
   if (mode === "zombie") return arr.sort((a, b) => ((b.role === "human") - (a.role === "human")) || (b.score || 0) - (a.score || 0));
   return arr.sort((a, b) => (b.score || 0) - (a.score || 0));
 }
@@ -742,6 +905,7 @@ function scoreTxt(mode, p) {
     case "ctf": return `${tm} 🏅${p.score || 0}점`;
     case "zombie": return p.role === "zombie" ? `🧟 좀비 · 감염 ${Math.round((p.score || 0) / 10)}명` : `🧑 생존 ${p.score || 0}초`;
     case "balloon": return `${tm} 💦 ${p.score || 0}명 명중`;
+    case "climb": return p.fin ? "🏆 완주!" : `⛰️ ${p.score || 0}m`;
     case "tag": return (p.role === "it" ? "🍭 술래 · " : "🏃 ") + `${p.score || 0}점`;
     default: return `🪙 ${fmt(p.score)}`;
   }
@@ -800,16 +964,16 @@ const H = {
     this.cur = this.kits.find(k => k.id === id); $("setupTitle").textContent = "게임 모드 선택 · " + this.cur.title;
     $("modeGrid").innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="mcard" id="mc_${k}" onclick="H.pick('${k}')"><div class="mi">${m.icon}</div><div class="mt">${m.name}</div><div class="mmap">🗺️ ${m.map}${ASSET.maps[k] ? " · 그림 ✅" : ""}</div><div class="md">${m.desc}</div><span class="mk">${m.kind}</span></button>`).join("");
     const nm = MODE_KEYS.filter(k => ASSET.maps[k]).length, nc = ASSET.chars.filter(Boolean).length;
-    $("assetState").textContent = `제미나이 그림: 맵 ${nm}/8장 · 캐릭터 ${nc}/12개 (없으면 기본 그림 사용)`;
+    $("assetState").textContent = `제미나이 그림: 맵 ${nm}/8장 · 캐릭터 ${nc}/12개 (없으면 기본 그림 사용 · 구름 탑은 자동 그림)`;
     this.pick(this.mode); show("sSetup");
   },
-  pick(k) { this.mode = k; document.querySelectorAll(".mcard").forEach(c => c.classList.toggle("on", c.id === "mc_" + k)); $("oCtf").style.display = k === "ctf" ? "flex" : "none"; },
+  pick(k) { this.mode = k; document.querySelectorAll(".mcard").forEach(c => c.classList.toggle("on", c.id === "mc_" + k)); $("oCtf").style.display = k === "ctf" ? "flex" : "none"; $("guideBtn").style.display = k === "climb" ? "none" : ""; },
   downloadGuide() { const c = renderGuide(genMap(this.mode)), a = document.createElement("a"); a.download = `${this.mode}_설계도.png`; a.href = c.toDataURL("image/png"); a.click(); },
   async host() {
     SND.init();
     let code; for (let i = 0; i < 10; i++) { code = String(Math.floor(100000 + Math.random() * 900000)); if (!(await DB.get("games/" + code + "/status"))) break; }
     this.code = code;
-    this.g = { status: "lobby", mode: this.mode, minutes: +$("goalMin").value, ctfGoal: +$("ctfGoal").value, itemMode: $("itemMode").value, kitTitle: this.cur.title, questions: this.cur.questions, created: Date.now() };
+    this.g = { status: "lobby", mode: this.mode, minutes: +$("goalMin").value, ctfGoal: +$("ctfGoal").value, itemMode: $("itemMode").value, seed: Math.floor(Math.random() * 1e9), kitTitle: this.cur.title, questions: this.cur.questions, created: Date.now() };
     await DB.set("games/" + code, this.g);
     const m = MODES[this.mode], url = location.origin + location.pathname + "?code=" + code;
     $("lobbyMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map} · ${this.cur.title}`; $("lobbyCode").textContent = code; $("joinUrl").textContent = location.host + location.pathname;
@@ -828,14 +992,15 @@ const H = {
     if (g.mode === "ctf") { upd["flags/0"] = ""; upd["flags/1"] = ""; }
     if (g.mode === "lava") { upd.wave = this.wave = { warn: now + 20000, hit: now + 25000, end: now + 29000 }; }
     await DB.update("games/" + this.code, upd); Object.assign(g, upd);
-    this.map = genMap(g.mode); this.bg = renderBg(this.map);
+    this.map = genMap(g.mode); this.bg = g.mode === "climb" ? null : renderBg(this.map);
+    if (g.mode === "climb") { this.cl = genClimb(g.seed); this.hrp = {}; this.hcam = 0; }
     if (PICKUPS[g.mode]) await this.refill();
     const m = MODES[g.mode]; $("hMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map}`; $("hCode").textContent = this.code;
     const c = `games/${this.code}`;
     DB.on(c + "/pos", v => this.pos = v || {}); DB.on(c + "/items", v => this.items = v || {}); DB.on(c + "/flags", v => this.flags = v || {});
     DB.on(c + "/caps", v => this.caps = v || {}); DB.on(c + "/crops", v => this.crops = v || {});
     DB.on(c + "/feed", v => { this.feed = v || {}; handleFeed(v, "hfeed", null); });
-    this.cd = {}; SND.startBgm(["zombie", "lava"].includes(g.mode) ? "minor" : "major"); $("hmute").textContent = "🎵 배경음악 켜짐";
+    this.cd = {}; SND.startBgm(["zombie", "lava"].includes(g.mode) ? "minor" : g.mode === "climb" ? "climb" : "major"); $("hmute").textContent = "🎵 배경음악 켜짐";
     show("sHostGame"); this.resize(); window.addEventListener("resize", () => this.resize());
     const loop = () => { if (this.g.status !== "play") return; this.draw(); requestAnimationFrame(loop); }; loop();
     this.initBots();
@@ -850,6 +1015,7 @@ const H = {
   clearBots() { toArr(this.meta).filter(p => p.bot).forEach(p => DB.remove(`games/${this.code}/players/${p.id}`)); },
   botSpawn(b) {
     const m = this.map, mode = this.g.mode; let p;
+    if (mode === "climb") { b.x = 100 + Math.random() * (TW - 200); b.alt = 0; b.best = 0; b.summit = 0; b.f = 1; return; }
     if (m.team) p = freeSpot(m, m.bases[b.team]);
     else if (mode === "lava") p = freeSpot(m, m.islands[Math.floor(Math.random() * m.islands.length)]);
     else if (mode === "zombie" && b.role === "zombie") p = freeSpot(m, { x: 662, y: 345, w: 275, h: 222 });
@@ -870,6 +1036,7 @@ const H = {
     const nowMs = performance.now(), dt = Math.min(.2, (nowMs - this.botLast) / 1000); this.botLast = nowMs;
     const now = DB.now(), m = this.map, mode = this.g.mode, c = `games/${this.code}`;
     if (now < this.g.startAt) return;
+    if (mode === "climb") return this.botClimb(dt, now, nowMs);
     const all = toArr(this.pos).map(p => ({ ...p, ...(this.bots[p.id] ? { x: this.bots[p.id].x, y: this.bots[p.id].y } : {}) }));
     const near = (b, f) => { let best = null, bd = 1e9; all.forEach(p => { if (p.id === b.id || !f(p)) return; const d = Math.hypot(p.x - b.x, p.y - b.y); if (d < bd) { bd = d; best = p; } }); return best ? { p: best, d: bd } : null; };
     Object.values(this.bots).forEach(b => {
@@ -912,9 +1079,47 @@ const H = {
       DB.update(`${c}/pos`, upd);
     }
   },
-  botMeta() { if (!this.bots) return; const upd = {}; Object.values(this.bots).forEach(b => { if (this.meta[b.id]) { upd[`${b.id}/score`] = Math.floor(b.score); upd[`${b.id}/role`] = b.role; } }); if (Object.keys(upd).length) DB.update(`games/${this.code}/players`, upd); },
+  botClimb(dt, now, nowMs) {
+    const c = `games/${this.code}`;
+    Object.values(this.bots).forEach(b => {
+      if (!this.meta[b.id]) return;
+      if (b.rate == null) { b.rate = 45 + Math.random() * 55; b.tx = b.x; }
+      b.mv = false; b.j = 0;
+      if (!b.fin) {
+        if (now < b.stunUntil) { b.alt = Math.max(b.fallTo, b.alt - 900 * dt); b.j = 1; }
+        else {
+          b.alt += b.rate * dt * (.3 + Math.random() * 1.4); b.j = Math.random() < .5 ? 1 : 0;
+          if (Math.random() < dt * .045 && b.alt > 250) { const floor = Math.floor(b.alt / SEC) * SEC; b.fallTo = Math.max(floor, b.alt - (150 + Math.random() * 550)); b.stunUntil = now + (b.alt - b.fallTo) / 900 * 1000 + 300; }
+        }
+        if (Math.abs(b.tx - b.x) < 10) b.tx = 80 + Math.random() * (TW - 160);
+        const dx = Math.sign(b.tx - b.x) * Math.min(Math.abs(b.tx - b.x), 200 * dt); b.x += dx; if (dx) { b.f = Math.sign(dx); b.mv = true; }
+        const k = Math.min(SUMMITS, Math.floor(b.alt / SEC));
+        if (k > b.summit) { b.summit = k; const nm = (this.meta[b.id] || {}).name || "봇";
+          if (k >= SUMMITS) { b.alt = TOP; b.fin = now; DB.set(`${c}/feed/${uid()}`, { k: "msg", txt: `🏆 ${nm}님 정상 정복!`, x: Math.round(b.x), y: -TOP, t: now, o: b.id, e: "🏆", c: "#ffd700", s: "fanfare", big: `🏆 ${nm} 완주!` }); }
+          else DB.set(`${c}/feed/${uid()}`, { k: "msg", txt: `⛰️ ${nm}님 ${k}번째 정상 도착!`, x: Math.round(b.x), y: -k * SEC, t: now, o: b.id, e: "⛰️", c: "#ffe066", s: "flag" }); }
+        b.best = Math.max(b.best || 0, Math.min(b.alt, TOP)); b.score = Math.floor(b.best / PXM);
+      }
+    });
+    if (nowMs - this.botSend > 200) {
+      this.botSend = nowMs; const upd = {};
+      Object.values(this.bots).forEach(b => { if (!this.meta[b.id]) return; const d = { x: Math.round(b.x), y: Math.round(b.alt), t: -1, bot: 1, f: b.f || 1 }; if (b.mv) d.mv = 1; if (b.j) d.j = 1; upd[b.id] = d; });
+      DB.update(`${c}/pos`, upd);
+    }
+  },
+  botMeta() { if (!this.bots) return; const upd = {}; Object.values(this.bots).forEach(b => { if (this.meta[b.id]) { upd[`${b.id}/score`] = Math.floor(b.score); upd[`${b.id}/role`] = b.role; if (b.fin) upd[`${b.id}/fin`] = b.fin; } }); if (Object.keys(upd).length) DB.update(`games/${this.code}/players`, upd); },
   resize() { const c = $("hcanvas"), r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; },
+  drawClimbHost() {
+    const c = $("hcanvas"), ctx = c.getContext("2d"), d = devicePixelRatio || 1, now = DB.now();
+    countdown("hbig", this.g.startAt, this.g.endAt, now, this.cd);
+    const ps = toArr(this.pos).map(p => { const r = this.hrp[p.id] || (this.hrp[p.id] = { x: p.x, y: p.y }); r.x += (p.x - r.x) * .25; r.y += (p.y - r.y) * .25; const mt = this.meta[p.id] || {}; return { ...p, x: r.x, y: r.y, name: mt.name, av: mt.av, fin: mt.fin }; }).filter(p => this.meta[p.id]);
+    const run = ps.filter(p => !p.fin), lead = run.length ? Math.max(...run.map(p => p.y)) : (ps.length ? TOP : 0);
+    this.hcam += (lead - this.hcam) * .06;
+    const s = c.height / 1150, vw = c.width / s, vh = c.height / s; let topY = -this.hcam - vh * .55; topY = Math.min(topY, 220 - vh);
+    drawClimb(ctx, { s, x: (TW - vw) / 2 - 70 * d / s, y: topY }, { now, cl: this.cl, players: ps });
+    drawClimbBar(ctx, 34 * d, 46 * d, c.height - 92 * d, ps, d, true);
+  },
   draw() {
+    if (this.g.mode === "climb") return this.drawClimbHost();
     const c = $("hcanvas"), ctx = c.getContext("2d"), s = Math.min(c.width / W, c.height / Hh);
     ctx.fillStyle = "#14123a"; ctx.fillRect(0, 0, c.width, c.height);
     const ox = (c.width - W * s) / 2 / s, oy = (c.height - Hh * s) / 2 / s;
@@ -943,6 +1148,9 @@ const H = {
     if (g.mode === "tag") { const a = toArr(this.meta), z = a.filter(p => p.role === "it").length; info = box(cell("#ff2d55", z, "🍭 술래"), cell("#3a86ff", a.length - z, "🏃 도망")); }
     if (g.mode === "lava") { const ph = wavePhase(this.wave, now); info = `<div class="teamsc">${cell(ph === "calm" ? "#2e9e5b" : "#ff5722", ph === "calm" ? mmss(this.wave.warn - now) : ph === "warn" ? "⚠️" : "🌋", ph === "calm" ? "다음 폭발까지" : ph === "warn" ? "폭발 경고!" : "용암 덮침")}</div>`;
       if (now > this.wave.end) { const gap = 16000 + Math.random() * 10000; this.wave = { warn: now + gap, hit: now + gap + 5000, end: now + gap + 9000 }; DB.set(`games/${this.code}/wave`, this.wave); } }
+    if (g.mode === "climb") { const a = toArr(this.meta), f = a.filter(p => p.fin).length, top = sortP("climb", a)[0];
+      info = box(cell("#3a86ff", f, "🏆 완주"), cell("#2e9e5b", a.length - f, "⛰️ 오르는 중")) + (top ? `<div class="small" style="margin-bottom:6px">1등: <b>${esc(top.name)}</b> ${scoreTxt("climb", top)}</div>` : "");
+      if (a.length && f === a.length) { $("hInfo").innerHTML = info; return this.end("🏆 모두 정상에 올랐어요!"); } }
     if (PICKUPS[g.mode]) this.refill();
     $("hInfo").innerHTML = info;
     if (left <= 0) this.timeUp();
@@ -951,6 +1159,7 @@ const H = {
     const g = this.g;
     if (g.mode === "ctf") { const c = capCount(this.caps); return this.end(c[0] === c[1] ? "⏰ 무승부!" : `🚩 ${TEAM[c[0] > c[1] ? 0 : 1].n} 승리! (${c[0]}:${c[1]})`); }
     if (g.mode === "balloon") { const s = teamSum(this.meta); return this.end(s[0] === s[1] ? "⏰ 무승부!" : `💦 ${TEAM[s[0] > s[1] ? 0 : 1].n} 승리! (${s[0]}:${s[1]})`); }
+    if (g.mode === "climb") { const top = sortP("climb", toArr(this.meta))[0]; return this.end(top ? (top.fin ? `🏆 ${top.name} 1등 완주!` : `⛰️ 가장 높이 오른 친구: ${top.name} ${top.score || 0}m`) : "⏰ 시간 종료!"); }
     if (g.mode === "zombie") return this.end(`🧑 인간 승리! ${toArr(this.meta).filter(p => p.role === "human").length}명 생존`);
     this.end("⏰ 시간 종료!");
   },
@@ -984,6 +1193,7 @@ const P = {
     await DB.set(`games/${code}/players/${this.id}`, { name, av: pickedAv, team, role, score: 0 });
     DB.onDisconnectRemove(`games/${code}/pos/${this.id}`);
     const m = MODES[g.mode]; $("waitAv").innerHTML = avHTML(pickedAv, 90); $("waitName").textContent = name; $("waitMode").textContent = `${m.icon} ${m.name} · 🗺️ ${m.map}`; $("waitDesc").textContent = m.desc;
+    if (g.mode === "climb") $("waitHelp").innerHTML = `↔️ <b>좌우 이동</b>: 화면을 누르고 좌우로 드래그 (키보드: A·D / ←→)<br>⬆️ <b>점프</b>: 파란 점프 버튼 (키보드: 스페이스 / W / ↑)<br>🪽 공중에서 한 번 더 누르면 <b>2단 점프</b>!<br>⚡ 점프할 때마다 에너지가 들어요. 노란 버튼으로 <b>문제를 풀어</b> 채워요 (키보드: Q)<br>⭐ 별을 먹으면 에너지 +10 · 🍄 버섯 구름은 높이 튕겨요`;
     this.name = name; show("sWait");
     DB.on(`games/${code}/status`, st => this.onStatus(st));
   },
@@ -994,11 +1204,14 @@ const P = {
   },
   begin() {
     const g = this.g, me = g.players[this.id] || {};
-    this.map = genMap(g.mode); this.bg = renderBg(this.map);
+    this.map = genMap(g.mode); this.bg = g.mode === "climb" ? null : renderBg(this.map);
+    if (g.mode === "climb") this.cl = genClimb(g.seed);
     const team = me.team ?? -1;
     this.S = { x: 0, y: 0, dir: team === 1 ? Math.PI : 0, energy: 60, score: 0, streak: 0, team, role: me.role || "", stunUntil: 0, invUntil: 0, carry: false,
       bag: [], rod: 0, bagLv: 0, seed: 0, castUntil: 0, balloons: [], throwCd: 0, burned: 0, moving: false,
-      coins: 0, up: Object.fromEntries(Object.keys(UPG[g.mode] || {}).map(k => [k, 0])), shakeUntil: 0, dashUntil: 0, dashCd: 0, waveSeen: 0 };
+      coins: 0, up: Object.fromEntries(Object.keys(UPG[g.mode] || {}).map(k => [k, 0])), shakeUntil: 0, dashUntil: 0, dashCd: 0, waveSeen: 0,
+      alt: 0, vy: 0, ground: null, jumps: 0, airPeak: 0, best: 0, summit: 0, crumb: {}, gotStar: new Set(), face: 1, jumpBuf: 0, leftAt: 0, umbUntil: 0, rocketUntil: 0, fin: 0 };
+    if (g.mode === "climb") { this.S.energy = 40; this.S.ground = this.cl.P[0]; this.camA = 0; $("keyhint").textContent = "← → 이동 · 스페이스 점프 · Q 문제 · E 로켓"; }
     this.cd = {};
     this.spawn();
     const c = `games/${this.code}`;
@@ -1018,6 +1231,7 @@ const P = {
   },
   spawn() {
     const m = this.map, S = this.S, mode = this.g.mode; let p;
+    if (mode === "climb") { S.x = TW / 2 + (Math.random() - .5) * 500; S.alt = 0; S.y = 0; return; }
     if (m.team) p = freeSpot(m, m.bases[S.team]);
     else if (mode === "lava") p = freeSpot(m, m.islands[Math.floor(Math.random() * m.islands.length)]);
     else if (mode === "zombie" && S.role === "zombie") p = freeSpot(m, { x: 662, y: 345, w: 275, h: 222 });
@@ -1028,7 +1242,14 @@ const P = {
   resize() { const c = $("game"), d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; },
   setupInput() {
     const map = { ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r" };
-    addEventListener("keydown", e => { if (map[e.code]) { this.keys[map[e.code]] = 1; e.preventDefault(); } if (e.code === "Space") { e.preventDefault(); this.action(); } if (e.code === "KeyQ" && !this.quizOn) this.openQuiz(); });
+    const climb = this.g.mode === "climb";
+    addEventListener("keydown", e => {
+      if (map[e.code]) { this.keys[map[e.code]] = 1; e.preventDefault(); if (climb && map[e.code] === "u" && !e.repeat) this.jump(); }
+      if (e.code === "Space") { e.preventDefault(); if (climb) { if (!e.repeat) this.jump(); } else this.action(); }
+      if (e.code === "KeyQ" && !this.quizOn) this.openQuiz();
+      if (climb && e.code === "KeyE" && !e.repeat) this.rocket();
+    });
+    if (climb) $("abtn").addEventListener("pointerdown", e => { e.preventDefault(); this.jump(); });
     addEventListener("keyup", e => { if (map[e.code]) this.keys[map[e.code]] = 0; });
     const cv = $("game"), joy = $("joy"), knob = $("joyK");
     cv.addEventListener("pointerdown", e => { this.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; joy.style.display = "block"; joy.style.left = e.clientX - 60 + "px"; joy.style.top = e.clientY - 60 + "px"; knob.style.transform = ""; });
@@ -1038,6 +1259,7 @@ const P = {
   },
   loop(t) { if (!this.running) return; const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.update(dt); this.render(); requestAnimationFrame(tt => this.loop(tt)); },
   update(dt) {
+    if (this.g.mode === "climb") return this.climbUpdate(dt);
     const S = this.S, m = this.map, now = DB.now(), mode = this.g.mode;
     let vx = (this.keys.r || 0) - (this.keys.l || 0), vy = (this.keys.d || 0) - (this.keys.u || 0);
     if (this.joy) { vx = this.joy.dx; vy = this.joy.dy; }
@@ -1142,6 +1364,7 @@ const P = {
   },
   ctx() {
     const S = this.S, m = this.map, mode = this.g.mode, now = DB.now();
+    if (mode === "climb") return { label: "⬆️<br>점프", on: true };
     if (mode === "balloon") return { label: "💦<br>던지기", on: true };
     if ((mode === "fish" || mode === "farm") && m.shop && inRect(m.shop, S.x, S.y, 40)) return { label: mode === "fish" ? "🏪<br>상점" : "🧺<br>시장", on: true, shop: true };
     if (mode === "fish" && m.zones.some(z => z.z === "water" && inRect(z, S.x, S.y, 60))) return { label: "🎣<br>낚시", on: true, fish: true };
@@ -1155,7 +1378,7 @@ const P = {
   },
   grow(c) { return c.g || GROW; },
   action() {
-    const S = this.S, now = DB.now(), c = this.ctx(), mode = this.g.mode; if (!c.on || this.quizOn || now < S.stunUntil || now < this.g.startAt) return;
+    const S = this.S, now = DB.now(), c = this.ctx(), mode = this.g.mode; if (mode === "climb" || !c.on || this.quizOn || now < S.stunUntil || now < this.g.startAt) return;
     if (mode === "balloon") {
       if (now < S.throwCd) return;
       const cost = S.up.triple ? 12 : 6; if (S.energy < cost) { SND.play("empty"); return toast("⚡ 에너지가 부족해요! 문제를 풀어요"); }
@@ -1236,11 +1459,14 @@ const P = {
     if (mode === "fish") info = `🎒 ${S.bag.length}/${BAG[S.bagLv]} · 🎣 Lv.${S.rod + 1}` + (now < S.castUntil ? " · 낚는 중…" : "");
     if (mode === "farm") { const mine = toArr(this.crops).filter(c => c.o === this.id), ripe = mine.filter(c => now - c.t >= (c.g || GROW)).length; info = `${SEEDS[S.seed].e} 씨앗 · 🌱 ${mine.length - ripe} · 수확 가능 ${ripe} · 🧺 ${S.bag.length}/${BAG[S.bagLv]}`; }
     if (mode === "gems") { const arr = sortP("gems", toArr(this.meta)); info = `💎 보석을 찾아요! · 현재 ${arr.findIndex(p => p.id === this.id) + 1}위`; }
+    if (mode === "climb") { const arr = sortP("climb", toArr(this.meta)), rk = arr.findIndex(p => p.id === this.id) + 1; info = S.fin ? `🏆 정상 정복! ${rk}위` : `⛰️ 지금 ${Math.floor(S.alt / PXM)}m · 최고 ${Math.floor(S.best / PXM)}m · 정상 ${S.summit}/${SUMMITS} · ${rk}위` + (S.energy < JCOST ? " · ⚡ 문제를 풀어요!" : "");
+      const rb = $("rbtn"); rb.style.display = S.up.rocket ? "block" : "none"; $("rcnt").textContent = `로켓 ${S.up.rocket || 0}`; }
     if (mode === "lava") { const ph = wavePhase(this.wave, now); info = ph === "warn" ? "⚠️ 화산 폭발! 빨리 돌섬으로!" : ph === "lava" ? "🌋 용암이 덮쳤어요!" : this.wave ? `🌋 다음 폭발까지 ${Math.ceil((this.wave.warn - now) / 1000)}초` : ""; }
     $("minfo").textContent = info;
     $("minfo").style.background = (mode === "lava" && wavePhase(this.wave, now) !== "calm") ? "#d84315ee" : "#000a";
   },
   render() {
+    if (this.g.mode === "climb") return this.renderClimb();
     const c = $("game"), ctx = c.getContext("2d"), S = this.S, d = devicePixelRatio || 1;
     const s = Math.max(0.6, Math.min(1.6, Math.min(innerWidth, innerHeight) / 520)) * d;
     const vw = c.width / s, vh = c.height / s;
@@ -1259,6 +1485,100 @@ const P = {
     if (this.g.mode === "zombie" && S.up.radar) { let best = null, bd = 1e9; this.others().forEach(p => { if (!!p.z === (S.role === "zombie")) return; const d = Math.hypot(p.x - S.x, p.y - S.y); if (d < bd) { bd = d; best = p; } }); if (best) arrow(best.x, best.y, S.role === "zombie" ? "#5ccf7a" : "#ff4d6d"); }
     if ((this.g.mode === "fish" || this.g.mode === "farm") && S.bag.length >= BAG[S.bagLv]) { const sh = this.map.shop; arrow(sh.x + sh.w / 2, sh.y + sh.h / 2, "#ffc83d"); }
     ctx.restore();
+  },
+  /* ===== 구름 탑 오르기 ===== */
+  jump() { if (this.g.mode === "climb" && this.S) this.S.jumpBuf = DB.now(); },
+  rocket() {
+    const S = this.S, now = DB.now(); if (!S || this.g.mode !== "climb" || !S.up.rocket || this.quizOn || now < this.g.startAt || S.fin) return;
+    S.up.rocket--; S.vy = ROCKETV; S.ground = null; S.jumps = 1; S.airPeak = S.alt; S.leftAt = now; S.rocketUntil = now + 900; S.umbUntil = 0;
+    SND.play("rocket"); FX.puff(S.x, S.y); FX.text(S.x, S.y, "🚀 슝!", "#ff7043"); this.post(`🚀 ${this.name}님 로켓 발사!`, { e: "🚀", c: "#ff7043" });
+  },
+  solid(p, now) {
+    if (p.t === "thunder") return thunderPh(p, now) < 2.8;
+    if (p.t === "crumble") { const t0 = this.S.crumb[p.id]; if (!t0) return true; const d = now - t0; if (d < 700) return true; if (d < 3200) return false; delete this.S.crumb[p.id]; return true; }
+    return true;
+  },
+  onPlat(p, now) { const px = platX(p, now), S = this.S; return S.x >= px - 12 && S.x <= px + p.w + 12; },
+  doJump(v, fromGround) {
+    const S = this.S, now = DB.now(), cost = JCOST * (1 - .2 * (S.up.eco || 0));
+    if (S.energy >= cost) S.energy -= cost;
+    else { v *= .55; if (!this.lowWarn || now - this.lowWarn > 2500) { this.lowWarn = now; toast("⚡ 에너지가 없어 점프가 약해요! 노란 버튼으로 문제를 풀어요"); SND.play("empty"); } }
+    S.vy = v; S.umbUntil = 0;
+    if (fromGround) { S.ground = null; S.jumps = 1; S.airPeak = S.alt; S.leftAt = now; SND.play("jump"); }
+    else { S.jumps++; FX.puff(S.x, S.y + 4); SND.play("jump2"); }
+  },
+  land(p, now) {
+    const S = this.S, drop = S.airPeak - p.y;
+    S.vy = 0; S.ground = p; S.jumps = 0; S.umbUntil = 0;
+    if (p.t === "crumble" && !S.crumb[p.id]) S.crumb[p.id] = now;
+    if (p.t === "spring") { S.ground = null; S.vy = SPRINGV * (1 + .04 * (S.up.spring || 0)); S.jumps = 1; S.airPeak = p.y; S.leftAt = now; SND.play("spring"); FX.puff(S.x, -p.y); FX.text(S.x, -p.y, "뿅!", "#ff7ab6"); }
+    else if (drop > 260) { const m = Math.round(drop / PXM); S.shakeUntil = now + 400; SND.play("thud"); FX.text(S.x, -p.y, `😱 -${m}m`, "#ff6b6b"); if (navigator.vibrate) navigator.vibrate(120);
+      if (m >= 40) this.post(`😱 ${this.name}님 ${m}m 추락!`, { y: -p.y, e: "😱", c: "#ff6b6b", s: "fall", s2: "fall" }); }
+    else if (drop > 20) SND.play("land");
+    if (p.y > S.best) { S.best = p.y; S.score = Math.floor(S.best / PXM); }
+    if (p.t === "summit" && p.k > S.summit) {
+      S.summit = p.k;
+      if (p.k >= SUMMITS) return this.finish(now);
+      bigMsg("pbig", `⛰️ ${p.k}번째 정상!`, "#ffe066"); SND.play("fanfare"); FX.sparkle(S.x, -p.y); FX.sparkle(S.x, -p.y - 40, "#ffffff");
+      this.post(`⛰️ ${this.name}님 ${p.k}번째 정상 도착! (${Math.round(p.y / PXM)}m)`, { y: -p.y, e: "⛰️", c: "#ffe066", s: "flag", big: p.k >= 4 ? `⛰️ ${this.name} ${p.k}번째 정상!` : "" });
+    }
+  },
+  finish(now) {
+    const S = this.S; S.fin = now; S.best = TOP; S.score = Math.floor(TOP / PXM);
+    DB.update(`games/${this.code}/players/${this.id}`, { fin: now, score: S.score });
+    bigMsg("pbig", "🏆 정상 정복!", "#ffd700"); SND.play("fanfare");
+    for (let i = 0; i < 5; i++) setTimeout(() => { FX.sparkle(S.x + (Math.random() - .5) * 300, S.y - 60 - Math.random() * 120, ["#ffd700", "#ff7ab6", "#4fc3f7", "#2ecc71"][i % 4]); SND.play("coin"); }, i * 220);
+    this.post(`🏆 ${this.name}님 1000m 정상 정복!`, { y: -TOP, e: "🏆", c: "#ffd700", s: "fanfare", big: `🏆 ${this.name} 완주!` });
+    toast("🏆 정상에 올랐어요! 친구들을 응원해 주세요");
+  },
+  climbUpdate(dt) {
+    const S = this.S, now = DB.now(), cl = this.cl, started = now >= this.g.startAt;
+    let vx = (this.keys.r || 0) - (this.keys.l || 0); if (this.joy) vx = Math.abs(this.joy.dx) > .15 ? this.joy.dx : 0;
+    vx = Math.max(-1, Math.min(1, vx)); if (this.quizOn || !started) vx = 0;
+    S.moving = Math.abs(vx) > .1; if (S.moving) S.face = vx > 0 ? 1 : -1;
+    if (S.ground && S.ground.t === "move" && this.prevNow) S.x += platX(S.ground, now) - platX(S.ground, this.prevNow);
+    this.prevNow = now;
+    S.x = Math.max(18, Math.min(TW - 18, S.x + vx * RUN * (1 + .12 * (S.up.shoe || 0)) * dt));
+    if (S.ground && (!this.solid(S.ground, now) || !this.onPlat(S.ground, now))) { S.ground = null; S.leftAt = now; S.airPeak = S.alt; }
+    if (S.jumpBuf && now - S.jumpBuf < 140 && !this.quizOn && started) {
+      const coyote = !S.ground && S.jumps === 0 && now - S.leftAt < 110;
+      if (S.ground || coyote) { this.doJump(JV * (1 + .07 * (S.up.spring || 0)), true); S.jumpBuf = 0; }
+      else if (S.jumps < 2 + (S.up.triple ? 1 : 0)) { this.doJump(AIRJV * (1 + .05 * (S.up.spring || 0)), false); S.jumpBuf = 0; }
+    }
+    if (!S.ground) {
+      const prev = S.alt; S.vy -= GRAV * dt;
+      if (S.umbUntil > now) S.vy = Math.max(S.vy, -170);
+      S.vy = Math.max(S.vy, -1600);
+      let na = S.alt + S.vy * dt, hit = null;
+      if (S.vy <= 0) for (const p of cl.P) { if (p.y > prev + .5 || p.y < na) continue; if (!this.solid(p, now)) continue; const px = platX(p, now); if (S.x < px - 12 || S.x > px + p.w + 12) continue; if (!hit || p.y > hit.y) hit = p; }
+      if (hit) { S.alt = hit.y; this.land(hit, now); } else S.alt = na;
+      if (S.alt > S.airPeak) S.airPeak = S.alt;
+      if (!S.ground && S.vy < -1000 && S.airPeak - S.alt > 260 && S.up.umb > 0 && !(S.umbUntil > now)) { S.up.umb--; S.umbUntil = now + 5000; SND.play("shield"); toast("☂️ 구름 우산이 펴졌어요! 천천히 내려가요"); FX.text(S.x, -S.alt, "☂️"); }
+    }
+    S.y = -S.alt;
+    cl.stars.forEach(st => { if (S.gotStar.has(st.id)) return; if (Math.hypot(st.x - S.x, st.y - (S.alt + 30)) < 44) { S.gotStar.add(st.id); S.energy = Math.min(150, S.energy + 10); FX.sparkle(st.x, -st.y); FX.text(st.x, -st.y, "⚡+10"); SND.play("coin"); } });
+    const k = Math.min(1, dt * 12);
+    toArr(this.pos).forEach(p => { if (p.id === this.id) return; const r = this.rp[p.id] || (this.rp[p.id] = { x: p.x, y: p.y }); r.x += (p.x - r.x) * k; r.y += (p.y - r.y) * k; });
+    const ms = performance.now();
+    if (ms - this.lastSend > (S.moving || !S.ground ? 110 : 700)) {
+      this.lastSend = ms; const d = { x: Math.round(S.x), y: Math.round(S.alt), t: -1, f: S.face };
+      if (S.moving) d.mv = 1; if (!S.ground) d.j = 1; if (S.umbUntil > now) d.u = 1; if (S.rocketUntil > now) d.r = 1;
+      DB.set(`games/${this.code}/pos/${this.id}`, d);
+    }
+    if (ms - this.lastMeta > 1000) { this.lastMeta = ms; const u = { score: Math.floor(S.score), role: "", team: -1 }; if (S.fin) u.fin = S.fin; DB.update(`games/${this.code}/players/${this.id}`, u); }
+    this.hud(now);
+  },
+  renderClimb() {
+    const c = $("game"), ctx = c.getContext("2d"), S = this.S, d = devicePixelRatio || 1, now = DB.now();
+    const s = Math.max(.55, Math.min(1.4, Math.min(innerWidth, innerHeight) / 560)) * d, vw = c.width / s, vh = c.height / s;
+    this.camA += (S.alt - this.camA) * .12;
+    let cx = vw >= TW ? (TW - vw) / 2 : Math.max(-40, Math.min(TW - vw + 40, S.x - vw / 2));
+    let topY = Math.min(-this.camA - vh * .62, 170 - vh);
+    if (now < S.shakeUntil) { const k = (S.shakeUntil - now) / 400 * 10; cx += (Math.random() - .5) * k; topY += (Math.random() - .5) * k; }
+    const meM = this.meta, list = this.others().map(p => ({ ...p, name: (meM[p.id] || {}).name, av: (meM[p.id] || {}).av, fin: (meM[p.id] || {}).fin })).filter(p => meM[p.id]);
+    list.push({ id: this.id, me: 1, x: S.x, y: S.alt, name: this.name, av: pickedAv, f: S.face, j: !S.ground, mv: S.moving, u: S.umbUntil > now, r: S.rocketUntil > now, fin: S.fin });
+    drawClimb(ctx, { s, x: cx, y: topY }, { now, cl: this.cl, players: list, crumb: S.crumb, gotStar: S.gotStar });
+    const y0 = 180 * d, h = c.height - y0 - 270 * d; if (h > 120 * d) drawClimbBar(ctx, c.width - 26 * d, y0, h, list, d, false);
   },
   openQuiz() { this.quizOn = true; $("quiz").classList.add("on"); this.nextQ(); },
   closeQuiz() { this.quizOn = false; $("quiz").classList.remove("on"); },
